@@ -58,8 +58,18 @@ export function computeBestStreak(habit, entries) {
 export function computeOverallCurrentStreak(habits, entriesByHabit, asOfKey = todayKey()) {
   if (habits.length === 0) return 0;
 
-  const allCompleteOn = (dateKey) =>
-    habits.every((h) => isDayComplete(h, (entriesByHabit[h.id] || {})[dateKey]));
+  // A habit added mid-history must not count as "not completed" (and so
+  // break the streak) on a day before it even existed — only habits
+  // already created by `dateKey` (per earliestRelevantDateKey(), same
+  // rule progress.js's computeMonthDayResults uses) count toward that
+  // day. A day with zero such habits isn't a "perfect day" either (there
+  // was nothing to complete) — this both keeps the streak from vacuously
+  // extending into days before the user's very first habit existed, and
+  // gives the backward walk below a natural stopping point.
+  const allCompleteOn = (dateKey) => {
+    const eligible = habits.filter((h) => earliestRelevantDateKey(h, entriesByHabit[h.id] || {}) <= dateKey);
+    return eligible.length > 0 && eligible.every((h) => isDayComplete(h, (entriesByHabit[h.id] || {})[dateKey]));
+  };
 
   let cursor = allCompleteOn(asOfKey) ? asOfKey : addDaysToKey(asOfKey, -1);
   let streak = 0;

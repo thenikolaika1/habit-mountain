@@ -1,4 +1,5 @@
 import { isDayComplete, getNumericTotal } from "../logic/completion.js";
+import { earliestRelevantDateKey } from "../logic/dateUtils.js";
 import { openModal } from "../components/modal.js";
 import { todayAvatarIcon } from "../illustrations.js";
 
@@ -21,7 +22,12 @@ function formatDateLong(dateKey) {
  * ("what did I do on this habit's calendar" vs "what did I do overall").
  */
 export function openDaySummary(dateKey, perHabit) {
+  // Skip any habit that didn't exist yet on this date (earliestRelevantDateKey()
+  // — its createdAt, or an earlier backfilled entry, see dateUtils.js) —
+  // otherwise a habit added mid-month would show as "not done" on every
+  // day before it was even created.
   const rows = perHabit
+    .filter(({ habit, entries }) => dateKey >= earliestRelevantDateKey(habit, entries))
     .map(({ habit, entries }) => {
       const value = entries[dateKey];
       const done = isDayComplete(habit, value);

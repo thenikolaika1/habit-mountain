@@ -1,25 +1,38 @@
 import { computeHabitStats } from "./points.js";
 import { computeCurrentStreak, computeOverallCurrentStreak } from "./streaks.js";
 import { isDayComplete } from "./completion.js";
-import { daysInMonth, formatDateKey, todayParts } from "./dateUtils.js";
+import { daysInMonth, formatDateKey, todayParts, earliestRelevantDateKey } from "./dateUtils.js";
 
 /**
  * Walks every day of a calendar month once, returning per-day results:
- * how many active habits were completed that day, and whether that's
- * enough to count toward the mountain (more than half the user's active
- * habits — e.g. 4 habits -> need at least 3). This is the single scan
- * that both computeMonthMountainProgress() and computeMonthStats() (used
- * by the monthly Challenges) build on, so the majority-rule loop and its
+ * how many habits were completed that day (out of how many had even been
+ * created by then), and whether that's enough to count toward the
+ * mountain (more than half of THAT day's habits — e.g. 4 habits -> need
+ * at least 3). This is the single scan that both
+ * computeMonthMountainProgress() and computeMonthStats() (used by the
+ * monthly Challenges) build on, so the majority-rule loop and its
  * date-key math exist in exactly one place.
+ *
+ * A habit added mid-month (or mid-history) is excluded from every day
+ * before earliestRelevantDateKey() (its createdAt, or an earlier
+ * backfilled entry — see dateUtils.js) — otherwise a habit the user
+ * could not possibly have logged yet would count as "not completed" on
+ * every day before it even existed, unfairly dragging down the mountain,
+ * the month's stats, and every challenge built on them.
  */
 export function computeMonthDayResults(year, month, habits, entriesByHabit) {
   const total = daysInMonth(year, month);
-  const threshold = habits.length / 2;
+  // Computed once per habit, not per day -- earliestRelevantDateKey() does
+  // its own small scan of that habit's entries.
+  const startKeyByHabit = new Map(habits.map((h) => [h.id, earliestRelevantDateKey(h, entriesByHabit[h.id] || {})]));
+
   const days = [];
   for (let day = 1; day <= total; day++) {
     const dateKey = formatDateKey(year, month, day);
+    const eligibleHabits = habits.filter((h) => startKeyByHabit.get(h.id) <= dateKey);
+    const threshold = eligibleHabits.length / 2;
     let completedCount = 0;
-    for (const habit of habits) {
+    for (const habit of eligibleHabits) {
       const entries = entriesByHabit[habit.id] || {};
       if (isDayComplete(habit, entries[dateKey])) completedCount++;
     }
@@ -27,12 +40,19 @@ export function computeMonthDayResults(year, month, habits, entriesByHabit) {
       day,
       dateKey,
       completedCount,
-      counted: habits.length > 0 && completedCount > threshold,
-      // Every active habit done that day, not just the majority — the bar
-      // "Безупречный месяц" (js/logic/challenges.js) needs. Same
+      // How many habits actually existed on this day -- NOT the same as
+      // habits.length once a habit has been added mid-month. Callers that
+      // turn completedCount into a percentage (e.g. mountainView.js's
+      // calendar-day progress ring) must divide by this, not by the
+      // current total habit count, or an early day would look like it
+      // fell short even though every habit that existed then was done.
+      habitsCount: eligibleHabits.length,
+      counted: eligibleHabits.length > 0 && completedCount > threshold,
+      // Every eligible habit done that day, not just the majority — the
+      // bar "Безупречный месяц" (js/logic/challenges.js) needs. Same
       // no-special-casing-future-days behavior as `counted`: a day with no
       // entries yet simply isn't perfect until it's actually lived through.
-      perfect: habits.length > 0 && completedCount === habits.length,
+      perfect: eligibleHabits.length > 0 && completedCount === eligibleHabits.length,
     });
   }
   return days;

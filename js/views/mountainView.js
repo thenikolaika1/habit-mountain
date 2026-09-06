@@ -142,7 +142,7 @@ function renderFreshMountainView(container, stats, tKey, vm, viewedData) {
         ${buildMountainSvg(viewedData.overallProgress)}
       </div>
 
-      <div id="progress-calendar-section">${progressCalendarHtml(viewedData.monthStats, vm.year, vm.month, stats.activeHabits.length)}</div>
+      <div id="progress-calendar-section">${progressCalendarHtml(viewedData.monthStats, vm.year, vm.month)}</div>
 
       <div id="progress-habits-summary-section">${renderAllHabitsMonthSummary(stats.perHabit, vm.year, vm.month)}</div>
 
@@ -194,7 +194,7 @@ function patchMountainView(container, stats, tKey, vm, viewedData) {
   });
 
   const calendarSection = container.querySelector("#progress-calendar-section");
-  calendarSection.innerHTML = progressCalendarHtml(viewedData.monthStats, vm.year, vm.month, stats.activeHabits.length);
+  calendarSection.innerHTML = progressCalendarHtml(viewedData.monthStats, vm.year, vm.month);
   wireProgressCalendar(container, stats);
 
   container.querySelector("#progress-habits-summary-section").innerHTML = renderAllHabitsMonthSummary(stats.perHabit, vm.year, vm.month);
@@ -225,7 +225,7 @@ function wireMonthNav(container) {
 // resetting the selection highlight every time.
 let selectedDateKey = null;
 
-function progressCalendarHtml(monthStats, year, month, activeHabitsCount) {
+function progressCalendarHtml(monthStats, year, month) {
   const grid = buildMonthGrid(year, month);
   const weekdays = weekdayHeader();
   const dayResultByKey = new Map(monthStats.days.map((d) => [d.dateKey, d]));
@@ -234,13 +234,13 @@ function progressCalendarHtml(monthStats, year, month, activeHabitsCount) {
     <h3 class="section-heading">Календарь месяца</h3>
     <div class="calendar-weekdays">${weekdays.map((w, i) => `<span class="${i >= 5 ? "is-weekend" : ""}">${w}</span>`).join("")}</div>
     <div class="calendar-grid" id="progress-cal-grid">
-      ${grid.map((cell) => progressCellHtml(cell, dayResultByKey, activeHabitsCount)).join("")}
+      ${grid.map((cell) => progressCellHtml(cell, dayResultByKey)).join("")}
     </div>
     <p class="calendar-swipe-hint">Нажмите на день — сводка по всем привычкам</p>
   `;
 }
 
-function progressCellHtml(cell, dayResultByKey, activeHabitsCount) {
+function progressCellHtml(cell, dayResultByKey) {
   if (!cell) return `<div class="calendar-cell"></div>`;
   const result = dayResultByKey.get(cell.dateKey);
   const classes = ["calendar-day"];
@@ -252,7 +252,11 @@ function progressCellHtml(cell, dayResultByKey, activeHabitsCount) {
   // Mini progress ring: only for a past-or-current day with something
   // completed — a future day never has data, and a day with 0 completed
   // habits gets no ring at all (dayProgressRing() is simply not called).
-  const pct = !cell.isFuture && result && activeHabitsCount > 0 ? result.completedCount / activeHabitsCount : 0;
+  // Divides by result.habitsCount (how many habits existed THAT day, see
+  // computeMonthDayResults in progress.js), not the current total active
+  // habit count — otherwise a day fully completed before a later habit
+  // was even added would render as a partial ring instead of a full one.
+  const pct = !cell.isFuture && result && result.habitsCount > 0 ? result.completedCount / result.habitsCount : 0;
   const ring = pct > 0 ? dayProgressRing(pct) : "";
 
   return `

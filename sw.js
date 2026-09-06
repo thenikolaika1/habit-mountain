@@ -1,19 +1,15 @@
-// Bumped again: the Прогресс mountain illustration's clouds, birds, fog,
-// and milestone captions no longer dim/recolor for dark mode either (they
-// used to, even after the previous sky/slopes fix) -- css/mountain.css's
-// .mountain-cloud/.mountain-fog opacity and .mountain-bird/.milestone-label
-// colors now read fixed --mountain-* tokens (css/variables.css) instead of
-// the theme-flipping --color-ink/--color-text/--color-bg, so the whole
-// mountain scene is finally identical in both themes, not just its sky.
-// (Also fixed a real bug along the way: a code comment containing a
-// literal "*/" inside "--stage-*/--stage-sky-*" was closing its own CSS
-// comment early, which silently dropped the --mountain-sky-top
-// declaration entirely -- that's why the sky still looked broken in dark
-// mode even after the previous "fix".) Fetch handler below is cache-first
-// (a hit never re-checks the network), so a new cache name is the only
-// way to make the "activate" handler pick up the change instead of
-// leaving the old CSS cached indefinitely.
-const CACHE_NAME = "habit-mountain-v37";
+// Bumped again: fixed a bug where a habit created mid-month (or mid-
+// history) counted as "not completed" on every day before it even
+// existed -- js/logic/progress.js's computeMonthDayResults(),
+// js/logic/streaks.js's computeOverallCurrentStreak(), and
+// js/components/monthSummary.js's "X из Y" now all exclude days before
+// each habit's earliestRelevantDateKey() (see dateUtils.js), and
+// js/views/calendarView.js/daySummaryView.js render/list such days as
+// unavailable instead of a false "not done". Fetch handler below is
+// cache-first (a hit never re-checks the network), so a new cache name
+// is the only way to make the "activate" handler pick up the change
+// instead of leaving the old logic cached indefinitely.
+const CACHE_NAME = "habit-mountain-v38";
 
 const APP_SHELL = [
   "./",

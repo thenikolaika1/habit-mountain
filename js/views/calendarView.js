@@ -2,7 +2,7 @@ import { getHabit } from "../state/habits.js";
 import { getEntriesForHabit } from "../state/entries.js";
 import { computeCurrentStreak } from "../logic/streaks.js";
 import { isDayComplete, getNumericTotal } from "../logic/completion.js";
-import { buildMonthGrid, monthLabel, prevMonth, nextMonth, todayParts } from "../logic/dateUtils.js";
+import { buildMonthGrid, monthLabel, prevMonth, nextMonth, todayParts, earliestRelevantDateKey } from "../logic/dateUtils.js";
 import { renderMonthSummary } from "../components/monthSummary.js";
 import { openDayDetail } from "./dayDetailView.js";
 import { heroIllustrationForHabit, wirePhotoFallback, statusRing } from "../illustrations.js";
@@ -93,7 +93,13 @@ export function renderCalendarView(container, { habitId }) {
 function dayPillHtml(habit, entries, cell) {
   const value = entries[cell.dateKey];
   const done = isDayComplete(habit, value);
-  const locked = cell.isFuture || cell.isTooOld;
+  // A day before the habit existed (earliestRelevantDateKey() — its
+  // createdAt, or an earlier backfilled entry, see dateUtils.js) is locked
+  // just like a too-old or future day: there's nothing to show or edit, and
+  // it must render as "unavailable" (see the `ringState` comment below),
+  // never as a plain unchecked/"not done" day — the user couldn't possibly
+  // have logged a habit that didn't exist yet.
+  const locked = cell.isFuture || cell.isTooOld || cell.dateKey < earliestRelevantDateKey(habit, entries);
   const classes = ["day-pill"];
   if (cell.isToday) classes.push("is-today");
   if (locked) classes.push("is-locked");
@@ -107,7 +113,8 @@ function dayPillHtml(habit, entries, cell) {
   const numericTotal = habit.type === "numeric" ? getNumericTotal(value) : 0;
   const valueLabel = numericTotal > 0 ? `${numericTotal}${habit.unit ? ` ${escapeHtml(habit.unit)}` : ""}` : "";
 
-  // `locked` only means "outside the editable window" — it must not hide
+  // `locked` only means "not editable right now" (outside the 3-day
+  // window, in the future, or before the habit existed) — it must not hide
   // whether the day was actually completed. Checking `done` first (was:
   // `locked ? "locked" : done ? "done" : "empty"`) fixed a real bug where
   // a genuinely completed day older than the 3-day edit window silently
