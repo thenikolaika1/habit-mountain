@@ -167,6 +167,10 @@ function habitFormHtml(habit) {
           ${UNITS.map((u) => `<button type="button" class="unit-picker-item ${u === unit ? "is-active" : ""}" data-value="${u}"><span class="unit-picker-item-icon">${UNIT_ICONS[u] || ""}</span>${u}</button>`).join("")}
         </div>
       </div>
+      <div class="field">
+        <label for="habit-description">Описание</label>
+        <textarea id="habit-description" maxlength="300" placeholder="Добавьте описание (необязательно)">${habit?.description ? escapeHtml(habit.description) : ""}</textarea>
+      </div>
       <div class="modal-actions">
         <button type="submit" class="btn btn-primary btn-block">${habit ? "Сохранить" : "Добавить привычку"}</button>
       </div>
@@ -208,15 +212,17 @@ function wireHabitForm(sheet, close, { habit } = {}) {
     e.preventDefault();
     const name = sheet.querySelector("#habit-name").value.trim();
     if (!name) return;
+    const description = sheet.querySelector("#habit-description").value.trim();
 
     if (habit) {
       updateHabit(habit.id, {
         name,
         type: currentType,
         unit: currentType === "numeric" ? currentUnit : "",
+        description,
       });
     } else {
-      addHabit({ name, type: currentType, unit: currentUnit });
+      addHabit({ name, type: currentType, unit: currentUnit, description });
     }
     close();
   });

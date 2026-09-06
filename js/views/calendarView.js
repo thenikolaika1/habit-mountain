@@ -60,6 +60,12 @@ export function renderCalendarView(container, { habitId }) {
         </div>
       </div>
 
+      ${
+        habit.description
+          ? `<div class="habit-note card"><p class="habit-note-text">${escapeHtml(habit.description)}</p></div>`
+          : ""
+      }
+
       <div class="calendar-header">
         <button type="button" class="calendar-nav-btn" id="cal-prev" aria-label="Предыдущий месяц">‹</button>
         <span class="calendar-title">${monthLabel(current.year, current.month)}</span>

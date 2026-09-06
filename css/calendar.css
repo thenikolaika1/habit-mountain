@@ -75,6 +75,22 @@
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
 }
 
+/* Optional per-habit description/note (habit.description, set in the add/
+ * edit form) — shown between the hero photo and the calendar, only when
+ * present (habits without one render nothing here, see calendarView.js). */
+.habit-note {
+  margin-bottom: var(--space-4);
+}
+
+.habit-note-text {
+  font-size: 14px;
+  color: var(--color-text-muted);
+  /* Preserves the line breaks/wrapping the user typed in the textarea —
+   * escapeHtml() only neutralizes markup, it doesn't collapse whitespace
+   * itself, so a plain <p> would otherwise run every line together. */
+  white-space: pre-wrap;
+}
+
 .day-pill-list {
   display: flex;
   flex-direction: column;

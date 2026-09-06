@@ -257,7 +257,8 @@
 }
 
 .field input[type="text"],
-.field input[type="number"] {
+.field input[type="number"],
+.field textarea {
   width: 100%;
   padding: 12px 14px;
   border-radius: var(--radius-sm);
@@ -266,7 +267,15 @@
   color: var(--color-text);
 }
 
-.field input:focus {
+.field textarea {
+  font-family: inherit;
+  font-size: 14px;
+  min-height: 76px;
+  resize: vertical;
+}
+
+.field input:focus,
+.field textarea:focus {
   outline: 2px solid var(--color-accent);
   outline-offset: 1px;
 }

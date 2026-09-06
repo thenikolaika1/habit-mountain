@@ -19,7 +19,7 @@ export function getHabit(id) {
 // progulka.png/meditaciya.png regardless of what the habit is actually about.
 const DEFAULT_ICONS = ["⭐", "🌱", "🎯", "☀️", "🔥", "🎨", "🌍", "🧠"];
 
-export function addHabit({ name, type, unit = "", target = null, color = null, icon = null }) {
+export function addHabit({ name, type, unit = "", target = null, color = null, icon = null, description = "" }) {
   const state = loadState();
   const habit = {
     id: generateId("hb"),
@@ -31,6 +31,12 @@ export function addHabit({ name, type, unit = "", target = null, color = null, i
     icon: icon || DEFAULT_ICONS[state.habits.length % DEFAULT_ICONS.length],
     createdAt: new Date().toISOString(),
     archived: false,
+    // Free-text note the user can optionally add ("why this habit
+    // matters", extra detail) — shown on the habit's own detail screen
+    // (calendarView.js) when non-empty. Always a string, never omitted
+    // entirely, so callers can check `habit.description` without an
+    // `|| ""` fallback everywhere.
+    description: description.trim(),
   };
   state.habits.push(habit);
   saveState(state);

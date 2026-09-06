@@ -1,15 +1,11 @@
-// Bumped again: fixed a bug where a habit created mid-month (or mid-
-// history) counted as "not completed" on every day before it even
-// existed -- js/logic/progress.js's computeMonthDayResults(),
-// js/logic/streaks.js's computeOverallCurrentStreak(), and
-// js/components/monthSummary.js's "X из Y" now all exclude days before
-// each habit's earliestRelevantDateKey() (see dateUtils.js), and
-// js/views/calendarView.js/daySummaryView.js render/list such days as
-// unavailable instead of a false "not done". Fetch handler below is
-// cache-first (a hit never re-checks the network), so a new cache name
-// is the only way to make the "activate" handler pick up the change
-// instead of leaving the old logic cached indefinitely.
-const CACHE_NAME = "habit-mountain-v38";
+// Bumped again: habits now support an optional free-text description/note
+// (js/state/habits.js's addHabit(), the add/edit form in
+// js/views/habitsView.js, shown on the habit's own detail screen in
+// js/views/calendarView.js when set). Fetch handler below is cache-first
+// (a hit never re-checks the network), so a new cache name is the only
+// way to make the "activate" handler pick up the change instead of
+// leaving the old app shell cached indefinitely.
+const CACHE_NAME = "habit-mountain-v39";
 
 const APP_SHELL = [
   "./",
