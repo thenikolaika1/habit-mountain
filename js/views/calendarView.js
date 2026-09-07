@@ -56,6 +56,7 @@ export function renderCalendarView(container, { habitId }) {
           <div class="habit-hero-badges">
             <span class="habit-hero-badge">${meta}</span>
             ${streak > 0 ? `<span class="habit-hero-badge">🔥 ${streak} дн. подряд</span>` : ""}
+            ${habit.deletedAt ? `<span class="habit-hero-badge">Удалена — доступна только для просмотра</span>` : ""}
           </div>
         </div>
       </div>
@@ -104,8 +105,10 @@ function dayPillHtml(habit, entries, cell) {
   // just like a too-old or future day: there's nothing to show or edit, and
   // it must render as "unavailable" (see the `ringState` comment below),
   // never as a plain unchecked/"not done" day — the user couldn't possibly
-  // have logged a habit that didn't exist yet.
-  const locked = cell.isFuture || cell.isTooOld || cell.dateKey < earliestRelevantDateKey(habit, entries);
+  // have logged a habit that didn't exist yet. A soft-deleted habit
+  // (state/habits.js's deleteHabit()) locks EVERY day, past or present —
+  // this whole screen is read-only history once a habit has been removed.
+  const locked = cell.isFuture || cell.isTooOld || cell.dateKey < earliestRelevantDateKey(habit, entries) || !!habit.deletedAt;
   const classes = ["day-pill"];
   if (cell.isToday) classes.push("is-today");
   if (locked) classes.push("is-locked");

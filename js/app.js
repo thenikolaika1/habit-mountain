@@ -131,4 +131,34 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js").catch((err) => {
     console.warn("Habit Mountain: service worker registration failed.", err);
   });
+
+  // Auto-picks-up-updates: sw.js's install/activate handlers already call
+  // self.skipWaiting()/self.clients.claim(), so a newly-pushed version
+  // activates and takes over as soon as the browser notices sw.js changed
+  // (checked on every registration, i.e. every app boot) — but that alone
+  // only changes which SW *controls future fetches*, not what's already
+  // sitting loaded in this page's memory (still running on the OLD cached
+  // HTML/JS/CSS the cache-first fetch handler served it). Without this,
+  // the update only becomes visible the NEXT time the app happens to be
+  // relaunched (sometimes needing two relaunches — the first merely lets
+  // the new SW finish installing in the background). "controllerchange"
+  // fires exactly once when the new SW takes over, so reloading there
+  // picks up the fresh version on this very launch instead of waiting for
+  // a future one.
+  //
+  // Only wire this up if the page ALREADY had a controller the moment this
+  // script started running — i.e. this is a returning visit, not this
+  // browser's very first-ever load of the app. clients.claim() also fires
+  // "controllerchange" the first time a brand new install activates (going
+  // from no controller to one), which would otherwise trigger a pointless
+  // reload for a page that has nothing stale to replace. `refreshing`
+  // guards against a duplicate reload if the event somehow fired twice.
+  if (navigator.serviceWorker.controller) {
+    let refreshing = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (refreshing) return;
+      refreshing = true;
+      location.reload();
+    });
+  }
 }

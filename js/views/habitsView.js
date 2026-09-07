@@ -1,4 +1,4 @@
-import { getHabits, addHabit, updateHabit, archiveHabit, deleteHabitPermanently } from "../state/habits.js";
+import { getHabits, addHabit, updateHabit, archiveHabit, deleteHabit } from "../state/habits.js";
 import { getEntriesForHabit } from "../state/entries.js";
 import { computeCurrentStreak } from "../logic/streaks.js";
 import { openModal, closeModal, openConfirm } from "../components/modal.js";
@@ -235,11 +235,11 @@ function wireHabitForm(sheet, close, { habit } = {}) {
     sheet.querySelector("#habit-delete").addEventListener("click", () => {
       openConfirm({
         title: "Удалить привычку?",
-        message: `Привычка «${escapeHtml(habit.name)}» и вся её история будут удалены безвозвратно. Это нельзя отменить.`,
+        message: `Привычка «${escapeHtml(habit.name)}» пропадёт из активных списков, но её история за прошлые дни сохранится — её можно будет найти в Настройках → «Удалённые привычки» и восстановить оттуда в любой момент.`,
         confirmLabel: "Удалить",
         danger: true,
         onConfirm: () => {
-          deleteHabitPermanently(habit.id);
+          deleteHabit(habit.id);
         },
       });
     });

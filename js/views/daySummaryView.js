@@ -20,6 +20,15 @@ function formatDateLong(dateKey) {
  * calendar (mountainView.js). Kept as its own small view rather than
  * folded into dayDetailView.js since the two serve different questions
  * ("what did I do on this habit's calendar" vs "what did I do overall").
+ *
+ * `perHabit` can also include soft-deleted habits (habit.deletedAt set —
+ * see state/habits.js's deleteHabit()), passed in by the caller alongside
+ * the active ones specifically so a day that has real history for a
+ * since-deleted habit doesn't just lose that record — see mountainView.js's
+ * wireProgressCalendar(). Unlike an active habit (always shown, done or
+ * not), a deleted one only shows up here on a day it actually has an
+ * entry, tagged "(удалена)" — it must never read as "not done" on every
+ * day after it was removed, only ever surface real recorded history.
  */
 export function openDaySummary(dateKey, perHabit) {
   // Skip any habit that didn't exist yet on this date (earliestRelevantDateKey()
@@ -28,16 +37,20 @@ export function openDaySummary(dateKey, perHabit) {
   // day before it was even created.
   const rows = perHabit
     .filter(({ habit, entries }) => dateKey >= earliestRelevantDateKey(habit, entries))
+    .filter(({ habit, entries }) => !habit.deletedAt || entries[dateKey] !== undefined)
     .map(({ habit, entries }) => {
       const value = entries[dateKey];
       const done = isDayComplete(habit, value);
       const valueLabel =
         habit.type === "numeric" && done ? `${getNumericTotal(value)}${habit.unit ? ` ${escapeHtml(habit.unit)}` : ""}` : "";
+      const nameLabel = habit.deletedAt
+        ? `${escapeHtml(habit.name)} <span class="today-item-deleted-tag">(удалена)</span>`
+        : escapeHtml(habit.name);
       return `
         <li class="today-item ${done ? "is-done" : ""}">
           ${todayAvatarIcon(habit)}
           <div class="today-item-body">
-            <div class="today-item-name">${escapeHtml(habit.name)}</div>
+            <div class="today-item-name">${nameLabel}</div>
           </div>
           ${valueLabel ? `<span class="summary-value">${valueLabel}</span>` : ""}
           <span class="today-check" aria-hidden="true">${done ? "✓" : ""}</span>

@@ -1,5 +1,6 @@
 import { getAppStats } from "../state/derive.js";
-import { setEntry } from "../state/entries.js";
+import { setEntry, getEntriesForHabit } from "../state/entries.js";
+import { getHabits } from "../state/habits.js";
 import { computeOverallCurrentStreak } from "../logic/streaks.js";
 import { POINTS_PER_DAY } from "../logic/points.js";
 import { todayKey, todayParts, monthLabel, weekdayHeader, buildMonthGrid, formatDateKey, daysInMonth, prevMonth, nextMonth } from "../logic/dateUtils.js";
@@ -276,7 +277,14 @@ function wireProgressCalendar(container, stats) {
         if (el !== btn) el.classList.remove("is-selected");
       });
       btn.classList.add("is-selected");
-      openDaySummary(btn.dataset.dateKey, stats.perHabit);
+      // Deleted habits are fetched fresh here rather than kept around in
+      // `stats` (built from getHabits()'s active-only default) — this is
+      // the one place that needs them at all, and only lazily, on the
+      // rare click that opens a day with genuine history for one of them.
+      const deletedPerHabit = getHabits({ includeDeleted: true })
+        .filter((h) => h.deletedAt)
+        .map((habit) => ({ habit, entries: getEntriesForHabit(habit.id) }));
+      openDaySummary(btn.dataset.dateKey, [...stats.perHabit, ...deletedPerHabit]);
     });
   });
 }

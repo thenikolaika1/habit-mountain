@@ -1,8 +1,8 @@
 import { loadState, saveState, generateId } from "./storage.js";
 
-export function getHabits({ includeArchived = false } = {}) {
+export function getHabits({ includeArchived = false, includeDeleted = false } = {}) {
   const state = loadState();
-  return includeArchived ? state.habits.slice() : state.habits.filter((h) => !h.archived);
+  return state.habits.filter((h) => (includeArchived || !h.archived) && (includeDeleted || !h.deletedAt));
 }
 
 export function getHabit(id) {
@@ -37,6 +37,12 @@ export function addHabit({ name, type, unit = "", target = null, color = null, i
     // entirely, so callers can check `habit.description` without an
     // `|| ""` fallback everywhere.
     description: description.trim(),
+    // null while active; an ISO timestamp once soft-deleted (deleteHabit()
+    // below) — see getHabits()'s includeDeleted option. Deliberately
+    // separate from `archived`: both hide a habit from every active view,
+    // but only a soft delete is meant to be surfaced elsewhere (Настройки's
+    // "Удалённые привычки", the day-summary popup) with a "(удалена)" tag.
+    deletedAt: null,
   };
   state.habits.push(habit);
   saveState(state);
@@ -56,6 +62,31 @@ export function archiveHabit(id) {
   return updateHabit(id, { archived: true });
 }
 
+/**
+ * "Удалить" from the habit edit form — a SOFT delete: the habit
+ * disappears from every active view (getHabits()'s default excludes it,
+ * same as archived habits), but its entries are left completely alone in
+ * storage, so its history stays visible wherever something goes looking
+ * for it directly (a day-summary popup for a date it has an entry on, its
+ * own calendar page at #/habits/<id>, or the "Удалённые привычки" list in
+ * Настройки). Use deleteHabitPermanently() below instead for an actual,
+ * irreversible wipe.
+ */
+export function deleteHabit(id) {
+  return updateHabit(id, { deletedAt: new Date().toISOString() });
+}
+
+/** Undoes deleteHabit() — brings a soft-deleted habit back to the active lists. */
+export function restoreHabit(id) {
+  return updateHabit(id, { deletedAt: null });
+}
+
+/**
+ * Permanent, unrecoverable removal — the habit AND every one of its
+ * entries are gone for good. Used for the "Сбросить/Удалить навсегда"
+ * escape hatch on an already soft-deleted habit (Настройки), not for the
+ * everyday "Удалить" button any more (see deleteHabit() above).
+ */
 export function deleteHabitPermanently(id) {
   const state = loadState();
   state.habits = state.habits.filter((h) => h.id !== id);

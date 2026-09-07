@@ -1,9 +1,10 @@
 import { loadState, saveState, migrate } from "../state/storage.js";
+import { getHabits, restoreHabit, deleteHabitPermanently } from "../state/habits.js";
 import { openConfirm } from "../components/modal.js";
 import { showToast } from "../components/toast.js";
 import { startOnboarding } from "../components/onboarding.js";
 import { UNITS, UNIT_ICONS } from "../logic/units.js";
-import { gearIllustration, iconTheme, iconUnit, iconBell, iconDownload, iconUpload, iconTrash, iconInfo, iconChevronDown, iconHelp } from "../illustrations.js";
+import { gearIllustration, iconTheme, iconUnit, iconBell, iconDownload, iconUpload, iconTrash, iconInfo, iconChevronDown, iconHelp, todayAvatarIcon } from "../illustrations.js";
 
 const APP_VERSION = "2.0";
 
@@ -15,6 +16,13 @@ function updateSettings(patch) {
 
 export function renderSettingsView(container) {
   const { settings } = loadState().meta;
+  // Most recently deleted first — deleteHabit() (state/habits.js) only
+  // sets deletedAt, the entries/habit object itself are untouched, so
+  // there's always a real record to show here for as long as the habit
+  // isn't permanently removed via deleteHabitPermanently() below.
+  const deletedHabits = getHabits({ includeDeleted: true })
+    .filter((h) => h.deletedAt)
+    .sort((a, b) => (a.deletedAt < b.deletedAt ? 1 : -1));
 
   container.innerHTML = `
     <section class="view">
@@ -62,6 +70,8 @@ export function renderSettingsView(container) {
           </div>
         </div>
       </div>
+
+      ${deletedHabits.length > 0 ? deletedHabitsSectionHtml(deletedHabits) : ""}
 
       <h3 class="section-heading">Уведомления</h3>
       <div class="card settings-row">
@@ -126,6 +136,38 @@ export function renderSettingsView(container) {
   `;
 
   wireSettings(container);
+}
+
+/**
+ * "Удалённые привычки" — only rendered when there's at least one (see the
+ * ternary in renderSettingsView() above). Each row is a soft-deleted habit
+ * (state/habits.js's deleteHabit()): its entries were never touched, so
+ * "Восстановить" just clears deletedAt and it's back in every active view
+ * exactly as it was; "Удалить навсегда" is the one place left that still
+ * does a real, irreversible wipe (deleteHabitPermanently()).
+ */
+function deletedHabitsSectionHtml(deletedHabits) {
+  const rows = deletedHabits
+    .map(
+      (habit) => `
+      <div class="card settings-deleted-habit-row" data-habit-id="${habit.id}">
+        <div class="settings-row" style="margin-bottom: var(--space-3)">
+          ${todayAvatarIcon(habit)}
+          <div class="settings-row-label">
+            <div class="settings-row-title">${escapeHtml(habit.name)}</div>
+            <div class="settings-row-desc">Удалена ${new Date(habit.deletedAt).toLocaleDateString("ru-RU")} — история сохранена</div>
+          </div>
+        </div>
+        <div class="settings-deleted-habit-actions">
+          <button type="button" class="btn" data-action="restore">Восстановить</button>
+          <button type="button" class="btn btn-danger" data-action="delete-forever">Удалить навсегда</button>
+        </div>
+      </div>`
+    )
+    .join("");
+  return `
+    <h3 class="section-heading">Удалённые привычки</h3>
+    ${rows}`;
 }
 
 function wireSettings(container) {
@@ -205,6 +247,28 @@ function wireSettings(container) {
     });
   });
 
+  container.querySelectorAll(".settings-deleted-habit-row").forEach((row) => {
+    const habitId = row.dataset.habitId;
+    const name = row.querySelector(".settings-row-title").textContent;
+
+    row.querySelector('[data-action="restore"]').addEventListener("click", () => {
+      restoreHabit(habitId);
+      showToast(`«${name}» восстановлена`);
+    });
+
+    row.querySelector('[data-action="delete-forever"]').addEventListener("click", () => {
+      openConfirm({
+        title: "Удалить навсегда?",
+        message: `Привычка «${name}» и вся её история будут удалены безвозвратно. Это нельзя отменить.`,
+        confirmLabel: "Удалить навсегда",
+        danger: true,
+        onConfirm: () => {
+          deleteHabitPermanently(habitId);
+        },
+      });
+    });
+  });
+
   container.querySelector("#reset-account-btn").addEventListener("click", () => {
     openConfirm({
       title: "Сбросить аккаунт?",
@@ -281,4 +345,10 @@ function wireUnitDropdown(container) {
       close();
     });
   });
+}
+
+function escapeHtml(str) {
+  const div = document.createElement("div");
+  div.textContent = str;
+  return div.innerHTML;
 }

@@ -127,7 +127,11 @@ export function computeMonthStats(year, month, habits, entriesByHabit) {
  * never drift from the source-of-truth data.
  */
 export function computeAppStats(habits, entriesByHabit) {
-  const activeHabits = habits.filter((h) => !h.archived);
+  // Defensive — the only real caller (state/derive.js) already passes
+  // getHabits()'s default (active-only) result, but this keeps that
+  // definition of "active" in one place rather than trusting every caller
+  // to have pre-filtered archived/soft-deleted habits out themselves.
+  const activeHabits = habits.filter((h) => !h.archived && !h.deletedAt);
 
   const perHabit = activeHabits.map((habit) => {
     const entries = entriesByHabit[habit.id] || {};

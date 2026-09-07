@@ -751,6 +751,15 @@
   color: var(--color-text-muted);
 }
 
+/* Tags a soft-deleted habit's row in the day-summary popup (js/views/
+ * daySummaryView.js) — a plain weight/color shift off .today-item-name's
+ * own bold, not a separate pill, so it reads as a quiet annotation rather
+ * than competing with the done/not-done check for attention. */
+.today-item-deleted-tag {
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
 .today-item-input {
   width: 64px;
   text-align: center;
@@ -1251,6 +1260,21 @@
 
 .settings-row-danger {
   border-color: rgba(217, 83, 79, 0.35);
+}
+
+/* "Удалённые привычки" rows (js/views/settingsView.js) — icon+label on
+ * top (a plain .settings-row, no bottom margin of its own since the
+ * inline style on that element already accounts for the gap before the
+ * actions below), then Восстановить/Удалить навсегда split evenly
+ * beneath — two buttons side by side next to a settings-row-label would
+ * get too cramped at phone width, so they get their own full-width line. */
+.settings-deleted-habit-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.settings-deleted-habit-actions .btn {
+  flex: 1;
 }
 
 .settings-about-text {
