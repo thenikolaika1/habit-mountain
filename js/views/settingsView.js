@@ -1,9 +1,9 @@
-import { loadState, saveState } from "../state/storage.js";
+import { loadState, saveState, migrate } from "../state/storage.js";
 import { openConfirm } from "../components/modal.js";
 import { showToast } from "../components/toast.js";
 import { startOnboarding } from "../components/onboarding.js";
 import { UNITS, UNIT_ICONS } from "../logic/units.js";
-import { gearIllustration, iconTheme, iconUnit, iconBell, iconDownload, iconTrash, iconInfo, iconChevronDown, iconHelp } from "../illustrations.js";
+import { gearIllustration, iconTheme, iconUnit, iconBell, iconDownload, iconUpload, iconTrash, iconInfo, iconChevronDown, iconHelp } from "../illustrations.js";
 
 const APP_VERSION = "2.0";
 
@@ -85,6 +85,16 @@ export function renderSettingsView(container) {
         <button type="button" class="btn" id="export-data-btn">Скачать</button>
       </div>
 
+      <div class="card settings-row">
+        <span class="settings-row-icon">${iconUpload()}</span>
+        <div class="settings-row-label">
+          <div class="settings-row-title">Импорт данных</div>
+          <div class="settings-row-desc">Загрузить ранее экспортированный .json — заменит текущие данные на этом устройстве</div>
+        </div>
+        <button type="button" class="btn" id="import-data-btn">Загрузить</button>
+        <input type="file" id="import-file-input" accept="application/json,.json" hidden />
+      </div>
+
       <div class="card settings-row settings-row-danger">
         <span class="settings-row-icon settings-row-icon--danger">${iconTrash()}</span>
         <div class="settings-row-label">
@@ -153,6 +163,46 @@ function wireSettings(container) {
     a.remove();
     URL.revokeObjectURL(url);
     showToast("Данные экспортированы");
+  });
+
+  container.querySelector("#import-data-btn").addEventListener("click", () => {
+    container.querySelector("#import-file-input").click();
+  });
+
+  container.querySelector("#import-file-input").addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    e.target.value = ""; // lets picking the exact same file again re-fire "change"
+    if (!file) return;
+
+    let parsed;
+    try {
+      parsed = JSON.parse(await file.text());
+    } catch (err) {
+      showToast("Не удалось прочитать файл — это не похоже на экспорт Habit Mountain");
+      return;
+    }
+    // Run the untrusted file through the SAME defensive shape-check
+    // loadState() applies to raw localStorage content (missing/malformed
+    // fields fall back to safe defaults instead of crashing or silently
+    // wiping something) — an uploaded file is no more trustworthy than
+    // whatever was already on disk.
+    const imported = migrate(parsed);
+    if (imported.habits.length === 0 && Object.keys(imported.entries).length === 0) {
+      showToast("В файле не нашлось ни одной привычки — импорт отменён");
+      return;
+    }
+
+    openConfirm({
+      title: "Заменить текущие данные?",
+      message: `Импорт заменит ВСЁ, что сейчас есть в приложении на этом устройстве (привычек в файле: ${imported.habits.length}), содержимым выбранного файла. Текущие данные будут потеряны, если вы не экспортировали их отдельно. Это нельзя отменить.`,
+      confirmLabel: "Заменить",
+      danger: true,
+      onConfirm: () => {
+        saveState(imported);
+        showToast("Данные импортированы");
+        location.reload();
+      },
+    });
   });
 
   container.querySelector("#reset-account-btn").addEventListener("click", () => {

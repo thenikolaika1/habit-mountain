@@ -33,7 +33,12 @@ function emptyState() {
   };
 }
 
-function migrate(raw) {
+// Exported so settingsView.js's "Импорт данных" can run an uploaded export
+// file through the exact same defensive validation loadState() applies to
+// whatever's already in localStorage — an imported file is just as
+// untrusted as raw localStorage content (hand-edited, from an older
+// version, or genuinely corrupt), so it must never be trusted verbatim.
+export function migrate(raw) {
   // Manual, defensive migration — every field is individually type-checked
   // so older data (missing fields this version added) still loads cleanly
   // instead of throwing or silently losing everything.

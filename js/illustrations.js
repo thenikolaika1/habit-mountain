@@ -263,6 +263,11 @@ export function iconDownload() {
   return `<svg class="settings-row-icon-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4.5V15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M8 11.2 12 15.2 16 11.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 17.5V18.5C5 19.6 5.9 20.5 7 20.5H17C18.1 20.5 19 19.6 19 18.5V17.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
 }
 
+/** Same tray as iconDownload(), arrow flipped upward — "Импорт данных" in Настройки. */
+export function iconUpload() {
+  return `<svg class="settings-row-icon-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 15V4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M8 8.3 12 4.3 16 8.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 17.5V18.5C5 19.6 5.9 20.5 7 20.5H17C18.1 20.5 19 19.6 19 18.5V17.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+}
+
 export function iconTrash() {
   return `<svg class="settings-row-icon-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 7.5H19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M9 7.5V5.8C9 5.1 9.6 4.5 10.3 4.5H13.7C14.4 4.5 15 5.1 15 5.8V7.5" stroke="currentColor" stroke-width="1.7"/><path d="M6.5 7.5 7.3 18.2C7.4 19.2 8.2 20 9.3 20H14.7C15.8 20 16.6 19.2 16.7 18.2L17.5 7.5" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" fill="currentColor" fill-opacity="0.12"/><path d="M10.3 10.8V16.5M13.7 10.8V16.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`;
 }

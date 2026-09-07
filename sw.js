@@ -1,11 +1,13 @@
-// Bumped again: habits now support an optional free-text description/note
-// (js/state/habits.js's addHabit(), the add/edit form in
-// js/views/habitsView.js, shown on the habit's own detail screen in
-// js/views/calendarView.js when set). Fetch handler below is cache-first
-// (a hit never re-checks the network), so a new cache name is the only
-// way to make the "activate" handler pick up the change instead of
-// leaving the old app shell cached indefinitely.
-const CACHE_NAME = "habit-mountain-v39";
+// Bumped again: Настройки now has an "Импорт данных" button (Settings ->
+// js/views/settingsView.js) alongside the existing export -- uploads a
+// previously-exported .json (validated through state/storage.js's now-
+// exported migrate()) and replaces localStorage with it, behind a confirm
+// dialog. Added specifically as a safety net for moving data onto a fresh
+// install/reinstalled home-screen icon without losing it. Fetch handler
+// below is cache-first (a hit never re-checks the network), so a new
+// cache name is the only way to make the "activate" handler pick up the
+// change instead of leaving the old app shell cached indefinitely.
+const CACHE_NAME = "habit-mountain-v40";
 
 const APP_SHELL = [
   "./",
