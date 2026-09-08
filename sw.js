@@ -1,12 +1,13 @@
-// Bumped again: the "ОБЩИЙ СТРИК" stat pill on Прогресс (js/views/
-// mountainView.js) is relabeled "Идеальные дни" for clarity -- same
-// number, same computeOverallCurrentStreak() logic, just a name that
-// actually says "days in a row with every habit done" instead of reading
-// like a single habit's streak. Fetch handler below is cache-first (a hit
-// never re-checks the network), so a new cache name is the only way to
-// make the "activate" handler pick up a change instead of leaving the old
-// app shell cached indefinitely.
-const CACHE_NAME = "habit-mountain-v42";
+// Bumped again: "Идеальные дни" on Прогресс (js/views/mountainView.js)
+// now counts the TOTAL number of perfect days in the browsed month
+// (monthStats.days[].perfect), not a consecutive streak
+// (computeOverallCurrentStreak()) -- a single missed day used to reset
+// the whole stat to a much smaller number (even 0), which read as lost
+// progress rather than what it was. Fetch handler below is cache-first (a
+// hit never re-checks the network), so a new cache name is the only way
+// to make the "activate" handler pick up a change instead of leaving the
+// old app shell cached indefinitely.
+const CACHE_NAME = "habit-mountain-v43";
 
 const APP_SHELL = [
   "./",

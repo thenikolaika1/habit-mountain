@@ -1,9 +1,8 @@
 import { getAppStats } from "../state/derive.js";
 import { setEntry, getEntriesForHabit } from "../state/entries.js";
 import { getHabits } from "../state/habits.js";
-import { computeOverallCurrentStreak } from "../logic/streaks.js";
 import { POINTS_PER_DAY } from "../logic/points.js";
-import { todayKey, todayParts, monthLabel, weekdayHeader, buildMonthGrid, formatDateKey, daysInMonth, prevMonth, nextMonth } from "../logic/dateUtils.js";
+import { todayKey, todayParts, monthLabel, weekdayHeader, buildMonthGrid, prevMonth, nextMonth } from "../logic/dateUtils.js";
 import { isDayComplete } from "../logic/completion.js";
 import { buildMountainSvg, buildProgressTrailPaths, MILESTONES } from "../mountainSvg.js";
 import { stageForProgress, computeMonthMountainProgress, computeMonthStats } from "../logic/progress.js";
@@ -63,21 +62,20 @@ function clampToNotFuture(vm) {
 function computeViewedMonthData(vm, activeHabits, entriesByHabit) {
   const overallProgress = computeMonthMountainProgress(vm.year, vm.month, activeHabits, entriesByHabit);
   const monthStats = computeMonthStats(vm.year, vm.month, activeHabits, entriesByHabit);
-  // "Идеальные дни" (stat-streak — days in a row with EVERY habit done,
-  // computeOverallCurrentStreak()) as it stood at the end of the browsed
-  // month, not the month-bounded best run — a streak in progress right now
-  // that started last month would otherwise get truncated to a much
-  // smaller number the moment you browse back to today's month. For the
-  // current (still unfinished) month this is just todayKey(), i.e.
-  // computeOverallCurrentStreak()'s own default — the live number shown
-  // today is unchanged.
-  const asOfKey = isCurrentMonth(vm) ? todayKey() : formatDateKey(vm.year, vm.month, daysInMonth(vm.year, vm.month));
-  const streakAsOfMonthEnd = computeOverallCurrentStreak(activeHabits, entriesByHabit, asOfKey);
+  // "Идеальные дни" — a plain COUNT of days within the browsed month where
+  // every eligible habit was done (monthStats.days[].perfect, the same
+  // per-day flag challenges.js's "Безупречный месяц" checks), NOT a
+  // consecutive streak — one missed day used to zero this whole stat out
+  // even if the other 20+ days that month were perfect, which read as data
+  // loss rather than what it actually was (a strict streak reset). A
+  // simple total doesn't have that cliff: a miss just stops counting that
+  // one day, every other perfect day earned still shows.
+  const perfectDaysCount = monthStats.days.filter((d) => d.perfect).length;
   // "Очки" for the browsed month specifically (activity within that month
   // only), not the lifetime bonus-crossing total computeHabitStats() tracks
   // — see points.js's own comment on why that one isn't month-bucketable.
   const monthPoints = monthStats.totalMarks * POINTS_PER_DAY;
-  return { overallProgress, monthStats, streakAsOfMonthEnd, monthPoints };
+  return { overallProgress, monthStats, perfectDaysCount, monthPoints };
 }
 
 export function renderMountainView(container) {
@@ -131,7 +129,7 @@ function renderFreshMountainView(container, stats, tKey, vm, viewedData) {
           <div class="stat-label">Очки</div>
         </div>
         <div class="stat-pill">
-          <div class="stat-value" id="stat-streak">${viewedData.streakAsOfMonthEnd}</div>
+          <div class="stat-value" id="stat-streak">${viewedData.perfectDaysCount}</div>
           <div class="stat-label">Идеальные дни</div>
         </div>
         <div class="stat-pill">
@@ -175,7 +173,7 @@ function patchMountainView(container, stats, tKey, vm, viewedData) {
   container.querySelector("#progress-month-next-btn").disabled = atCurrent;
 
   container.querySelector("#stat-points").textContent = viewedData.monthPoints;
-  container.querySelector("#stat-streak").textContent = viewedData.streakAsOfMonthEnd;
+  container.querySelector("#stat-streak").textContent = viewedData.perfectDaysCount;
   container.querySelector("#stat-progress-pct").textContent = `${progressPct}%`;
   container.querySelector("#stat-progress-stage").textContent = stage.label;
   container.querySelector("#mountain-caption").textContent = `${progressPct}% · ${stage.label}`;
