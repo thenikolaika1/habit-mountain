@@ -63,12 +63,14 @@ function clampToNotFuture(vm) {
 function computeViewedMonthData(vm, activeHabits, entriesByHabit) {
   const overallProgress = computeMonthMountainProgress(vm.year, vm.month, activeHabits, entriesByHabit);
   const monthStats = computeMonthStats(vm.year, vm.month, activeHabits, entriesByHabit);
-  // "Общий стрик" as it stood at the end of the browsed month, not the
-  // month-bounded best run — a streak in progress right now that started
-  // last month would otherwise get truncated to a much smaller number the
-  // moment you browse back to today's month. For the current (still
-  // unfinished) month this is just todayKey(), i.e. computeOverallCurrentStreak()'s
-  // own default — the live "Общий стрик" shown today is unchanged.
+  // "Идеальные дни" (stat-streak — days in a row with EVERY habit done,
+  // computeOverallCurrentStreak()) as it stood at the end of the browsed
+  // month, not the month-bounded best run — a streak in progress right now
+  // that started last month would otherwise get truncated to a much
+  // smaller number the moment you browse back to today's month. For the
+  // current (still unfinished) month this is just todayKey(), i.e.
+  // computeOverallCurrentStreak()'s own default — the live number shown
+  // today is unchanged.
   const asOfKey = isCurrentMonth(vm) ? todayKey() : formatDateKey(vm.year, vm.month, daysInMonth(vm.year, vm.month));
   const streakAsOfMonthEnd = computeOverallCurrentStreak(activeHabits, entriesByHabit, asOfKey);
   // "Очки" for the browsed month specifically (activity within that month
@@ -130,7 +132,7 @@ function renderFreshMountainView(container, stats, tKey, vm, viewedData) {
         </div>
         <div class="stat-pill">
           <div class="stat-value" id="stat-streak">${viewedData.streakAsOfMonthEnd}</div>
-          <div class="stat-label">Общий стрик</div>
+          <div class="stat-label">Идеальные дни</div>
         </div>
         <div class="stat-pill">
           <div class="stat-value" id="stat-progress-pct">${progressPct}%</div>

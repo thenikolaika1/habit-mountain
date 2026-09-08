@@ -1,17 +1,12 @@
-// Bumped again for two changes:
-// 1. Deleting a habit (js/views/habitsView.js) is now a soft delete
-//    (state/habits.js's deleteHabit()) -- it disappears from every active
-//    view but its entries are kept, recoverable/viewable via Настройки's
-//    new "Удалённые привычки" section and tagged "(удалена)" in the day-
-//    summary popup on any day it actually has history.
-// 2. js/app.js now auto-reloads once when a newly-activated service
-//    worker takes over an already-open page (see its own comment there),
-//    so THIS bump (and every future one) is picked up on the very next
-//    launch without needing a second manual relaunch.
-// Fetch handler below is cache-first (a hit never re-checks the network),
-// so a new cache name is the only way to make the "activate" handler pick
-// up a change instead of leaving the old app shell cached indefinitely.
-const CACHE_NAME = "habit-mountain-v41";
+// Bumped again: the "ОБЩИЙ СТРИК" stat pill on Прогресс (js/views/
+// mountainView.js) is relabeled "Идеальные дни" for clarity -- same
+// number, same computeOverallCurrentStreak() logic, just a name that
+// actually says "days in a row with every habit done" instead of reading
+// like a single habit's streak. Fetch handler below is cache-first (a hit
+// never re-checks the network), so a new cache name is the only way to
+// make the "activate" handler pick up a change instead of leaving the old
+// app shell cached indefinitely.
+const CACHE_NAME = "habit-mountain-v42";
 
 const APP_SHELL = [
   "./",
