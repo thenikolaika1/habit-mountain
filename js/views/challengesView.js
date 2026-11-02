@@ -1,5 +1,5 @@
 import { getAppStats } from "../state/derive.js";
-import { CHALLENGE_POOL, DIFFICULTY_META, DIFFICULTY_RANK, pickMonthlyChallenges, getCompletedChallengesMap, getChallengeProgress, getMedalForChallenge } from "../logic/challenges.js";
+import { CHALLENGE_POOL, DIFFICULTY_META, DIFFICULTY_RANK, pickMonthlyChallenges, isChallengeDoneThisMonth, getChallengeProgress, getMedalForChallenge } from "../logic/challenges.js";
 import { todayParts, monthKey, monthLabel } from "../logic/dateUtils.js";
 import { openModal } from "../components/modal.js";
 import { showToast } from "../components/toast.js";
@@ -21,7 +21,6 @@ export function renderChallengesView(container) {
   const active = pickMonthlyChallenges(currentMonthKey)
     .slice()
     .sort((a, b) => DIFFICULTY_RANK[a.difficulty] - DIFFICULTY_RANK[b.difficulty]);
-  const completed = getCompletedChallengesMap();
 
   container.innerHTML = `
     <section class="view">
@@ -35,7 +34,7 @@ export function renderChallengesView(container) {
       <div class="illustration-frame">${medalHeaderPhoto()}</div>
 
       <div class="challenge-list">
-        ${active.map((c) => challengeCardHtml(c, Boolean(completed[c.id]), monthStats, currentMonthKey)).join("")}
+        ${active.map((c) => challengeCardHtml(c, isChallengeDoneThisMonth(c.id, currentMonthKey), monthStats, currentMonthKey)).join("")}
       </div>
     </section>
   `;
@@ -45,7 +44,7 @@ export function renderChallengesView(container) {
   container.querySelectorAll(".challenge-card").forEach((card) => {
     card.addEventListener("click", () => {
       const challenge = active.find((c) => c.id === card.dataset.challengeId);
-      if (challenge) openChallengeDetail(challenge, Boolean(completed[challenge.id]), monthStats);
+      if (challenge) openChallengeDetail(challenge, isChallengeDoneThisMonth(challenge.id, currentMonthKey), monthStats);
     });
   });
 }

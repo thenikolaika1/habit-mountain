@@ -1,13 +1,15 @@
-// Bumped again: "Идеальные дни" on Прогресс (js/views/mountainView.js)
-// now counts the TOTAL number of perfect days in the browsed month
-// (monthStats.days[].perfect), not a consecutive streak
-// (computeOverallCurrentStreak()) -- a single missed day used to reset
-// the whole stat to a much smaller number (even 0), which read as lost
-// progress rather than what it was. Fetch handler below is cache-first (a
-// hit never re-checks the network), so a new cache name is the only way
-// to make the "activate" handler pick up a change instead of leaving the
-// old app shell cached indefinitely.
-const CACHE_NAME = "habit-mountain-v43";
+// Bumped again: fixed a stale "✓ пройдено" badge on the Испытания screen
+// (js/logic/challenges.js / js/views/challengesView.js) -- a challenge
+// completed in an earlier month, re-picked as active again by a later
+// month's deterministic rotation, used to show as already done (from the
+// OLD completion) even though that month's own progress hadn't actually
+// reached the bar yet. The active screen's "done" check is now
+// month-scoped (isChallengeDoneThisMonth); Достижения's permanent trophy
+// list is unaffected. Fetch handler below is cache-first (a hit never
+// re-checks the network), so a new cache name is the only way to make the
+// "activate" handler pick up a change instead of leaving the old app
+// shell cached indefinitely.
+const CACHE_NAME = "habit-mountain-v44";
 
 const APP_SHELL = [
   "./",

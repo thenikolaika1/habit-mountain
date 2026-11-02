@@ -257,6 +257,23 @@ export function getCompletedChallengesMap() {
 }
 
 /**
+ * True only if `id` was completed specifically in month `monthKey` — used
+ * by the active Испытания screen's "✓ пройдено" badge, which must reflect
+ * an actual win THIS month (the screen explicitly promises "обновляются
+ * 1-го числа"). completedChallenges only ever stores ONE record per id —
+ * its MOST RECENT completion (see evaluateAndUnlockChallenges below) — so a
+ * record from an earlier month means this id hasn't been re-earned since
+ * the pool rotated back to it, not that this month's attempt is done.
+ * Достижения, by contrast, intentionally keeps showing ANY ever-completed
+ * challenge forever (see getCompletedChallengesMap() above) — unaffected
+ * by this.
+ */
+export function isChallengeDoneThisMonth(id, monthKey) {
+  const completed = getCompletedChallengesMap();
+  return Boolean(completed[id] && completed[id].monthKey === monthKey);
+}
+
+/**
  * Read-only view of challenges whose most recent attempt ran out the
  * month without completing — see archiveEndedMonthChallenges(). Keyed by
  * challenge id, one record per id (the latest failed attempt only, not a
@@ -271,10 +288,15 @@ export function getIncompleteChallengesMap() {
 
 /**
  * Checks this month's 5 active challenges against fresh month stats and
- * persists newly-completed ones — same one-way ratchet as
- * evaluateAndUnlock() in achievements.js. A challenge completed in an
- * earlier month stays completed (and visible in Достижения) even after
- * the pool rotates away from it.
+ * persists newly-completed ones. Unlike achievements.js's lifetime
+ * one-way ratchet, this ONLY skips a challenge already recorded as
+ * completed for THIS exact monthKey — a record left over from an earlier
+ * month (the pool rotated back to the same challenge id later) does not
+ * block it from being freshly re-evaluated and re-earned this month, so
+ * the active Испытания screen (see isChallengeDoneThisMonth() above)
+ * never shows a stale ✓ from a month that already ended. Достижения stays
+ * unaffected either way — a challenge completed again this month simply
+ * refreshes its one stored record to the newest win, it never disappears.
  */
 export function evaluateAndUnlockChallenges(monthStats, monthKey) {
   const state = loadState();
@@ -284,7 +306,7 @@ export function evaluateAndUnlockChallenges(monthStats, monthKey) {
   let changed = false;
 
   for (const challenge of active) {
-    if (completed[challenge.id]) continue;
+    if (completed[challenge.id] && completed[challenge.id].monthKey === monthKey) continue;
     if (challenge.check(monthStats)) {
       completed[challenge.id] = { unlockedAt: new Date().toISOString(), monthKey };
       newlyCompleted.push(challenge.id);
@@ -308,7 +330,8 @@ export function evaluateAndUnlockChallenges(monthStats, monthKey) {
  * js/components/monthRecap.js, the same "have we seen this month key
  * before" gate the mountain's own recap uses) — for every challenge that
  * was active during the month that just ended, either:
- *  - it's already completed (this or an earlier month) — nothing to do;
+ *  - it's already completed FOR THAT ENDED MONTH (evaluateAndUnlockChallenges
+ *    caught it live while the month was still running) — nothing to do;
  *  - its final numbers actually clear the bar but the app was never open
  *    to catch it live (e.g. the user skipped the last few days of the
  *    month) — complete it now, backdated to the month that ended, same
@@ -329,7 +352,12 @@ export function archiveEndedMonthChallenges(endedMonthStats, endedMonthKey) {
   let changed = false;
 
   for (const challenge of active) {
-    if (completed[challenge.id]) {
+    // Same monthKey-scoped skip as evaluateAndUnlockChallenges() — a
+    // completion recorded for THIS ended month is already handled; a
+    // record left over from some earlier month (pool rotated back to this
+    // id since) falls through to be evaluated fresh against this month's
+    // own final numbers below, same as any challenge with no record at all.
+    if (completed[challenge.id] && completed[challenge.id].monthKey === endedMonthKey) {
       if (incomplete[challenge.id]) {
         delete incomplete[challenge.id];
         changed = true;
