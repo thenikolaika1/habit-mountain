@@ -1,6 +1,5 @@
 import { getAppStats } from "../state/derive.js";
-import { setEntry, getEntriesForHabit } from "../state/entries.js";
-import { getHabits } from "../state/habits.js";
+import { setEntry } from "../state/entries.js";
 import { POINTS_PER_DAY } from "../logic/points.js";
 import { todayKey, todayParts, monthLabel, weekdayHeader, buildMonthGrid, prevMonth, nextMonth } from "../logic/dateUtils.js";
 import { isDayComplete } from "../logic/completion.js";
@@ -95,7 +94,7 @@ export function renderMountainView(container) {
   if (viewedMonth === null) viewedMonth = todayParts();
   const vm = clampToNotFuture(viewedMonth);
   viewedMonth = vm;
-  const viewedData = computeViewedMonthData(vm, stats.activeHabits, entriesByHabit);
+  const viewedData = computeViewedMonthData(vm, stats.historyHabits, entriesByHabit);
 
   if (container.querySelector(".mountain-wrap svg")) {
     patchMountainView(container, stats, tKey, vm, viewedData);
@@ -145,7 +144,7 @@ function renderFreshMountainView(container, stats, tKey, vm, viewedData) {
 
       <div id="progress-calendar-section">${progressCalendarHtml(viewedData.monthStats, vm.year, vm.month)}</div>
 
-      <div id="progress-habits-summary-section">${renderAllHabitsMonthSummary(stats.perHabit, vm.year, vm.month)}</div>
+      <div id="progress-habits-summary-section">${renderAllHabitsMonthSummary(stats.historyPerHabit, vm.year, vm.month)}</div>
 
       <h3 class="section-heading">Сегодня</h3>
       <div id="today-section">
@@ -198,7 +197,7 @@ function patchMountainView(container, stats, tKey, vm, viewedData) {
   calendarSection.innerHTML = progressCalendarHtml(viewedData.monthStats, vm.year, vm.month);
   wireProgressCalendar(container, stats);
 
-  container.querySelector("#progress-habits-summary-section").innerHTML = renderAllHabitsMonthSummary(stats.perHabit, vm.year, vm.month);
+  container.querySelector("#progress-habits-summary-section").innerHTML = renderAllHabitsMonthSummary(stats.historyPerHabit, vm.year, vm.month);
 
   const todaySection = container.querySelector("#today-section");
   todaySection.innerHTML = stats.activeHabits.length === 0 ? emptyTodayHtml() : todayListHtml(stats, tKey);
@@ -277,14 +276,7 @@ function wireProgressCalendar(container, stats) {
         if (el !== btn) el.classList.remove("is-selected");
       });
       btn.classList.add("is-selected");
-      // Deleted habits are fetched fresh here rather than kept around in
-      // `stats` (built from getHabits()'s active-only default) — this is
-      // the one place that needs them at all, and only lazily, on the
-      // rare click that opens a day with genuine history for one of them.
-      const deletedPerHabit = getHabits({ includeDeleted: true })
-        .filter((h) => h.deletedAt)
-        .map((habit) => ({ habit, entries: getEntriesForHabit(habit.id) }));
-      openDaySummary(btn.dataset.dateKey, [...stats.perHabit, ...deletedPerHabit]);
+      openDaySummary(btn.dataset.dateKey, stats.historyPerHabit);
     });
   });
 }

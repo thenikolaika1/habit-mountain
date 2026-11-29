@@ -1,4 +1,4 @@
-import { addDaysToKey, todayKey, earliestRelevantDateKey } from "./dateUtils.js";
+import { addDaysToKey, todayKey, earliestRelevantDateKey, habitDayFilter } from "./dateUtils.js";
 import { isDayComplete } from "./completion.js";
 
 /**
@@ -66,8 +66,9 @@ export function computeOverallCurrentStreak(habits, entriesByHabit, asOfKey = to
   // was nothing to complete) — this both keeps the streak from vacuously
   // extending into days before the user's very first habit existed, and
   // gives the backward walk below a natural stopping point.
+  const acceptsDay = habits.map((h) => habitDayFilter(h, entriesByHabit[h.id] || {}));
   const allCompleteOn = (dateKey) => {
-    const eligible = habits.filter((h) => earliestRelevantDateKey(h, entriesByHabit[h.id] || {}) <= dateKey);
+    const eligible = habits.filter((_, i) => acceptsDay[i](dateKey));
     return eligible.length > 0 && eligible.every((h) => isDayComplete(h, (entriesByHabit[h.id] || {})[dateKey]));
   };
 

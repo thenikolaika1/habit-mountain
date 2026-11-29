@@ -1,5 +1,5 @@
 import { isDayComplete, getNumericTotal } from "../logic/completion.js";
-import { earliestRelevantDateKey } from "../logic/dateUtils.js";
+import { habitDayFilter } from "../logic/dateUtils.js";
 import { openModal } from "../components/modal.js";
 import { todayAvatarIcon } from "../illustrations.js";
 
@@ -25,10 +25,7 @@ function formatDateLong(dateKey) {
  * see state/habits.js's deleteHabit()), passed in by the caller alongside
  * the active ones specifically so a day that has real history for a
  * since-deleted habit doesn't just lose that record — see mountainView.js's
- * wireProgressCalendar(). Unlike an active habit (always shown, done or
- * not), a deleted one only shows up here on a day it actually has an
- * entry, tagged "(удалена)" — it must never read as "not done" on every
- * day after it was removed, only ever surface real recorded history.
+ * wireProgressCalendar(). Eligibility follows the same dates as the mountain.
  */
 export function openDaySummary(dateKey, perHabit) {
   // Skip any habit that didn't exist yet on this date (earliestRelevantDateKey()
@@ -36,8 +33,7 @@ export function openDaySummary(dateKey, perHabit) {
   // otherwise a habit added mid-month would show as "not done" on every
   // day before it was even created.
   const rows = perHabit
-    .filter(({ habit, entries }) => dateKey >= earliestRelevantDateKey(habit, entries))
-    .filter(({ habit, entries }) => !habit.deletedAt || entries[dateKey] !== undefined)
+    .filter(({ habit, entries }) => habitDayFilter(habit, entries)(dateKey))
     .map(({ habit, entries }) => {
       const value = entries[dateKey];
       const done = isDayComplete(habit, value);

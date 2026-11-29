@@ -42,7 +42,7 @@ export function maybeShowMonthRecap() {
  * either way, and keeps this the one place month-end bookkeeping happens.
  */
 function archiveEndedMonthChallengesFor({ year, month }) {
-  const habits = getHabits().filter((h) => !h.archived);
+  const habits = getHabits({ includeDeleted: true });
   if (habits.length === 0) return;
   const entriesByHabit = getEntriesByHabit(habits);
   const endedMonthStats = computeMonthStats(year, month, habits, entriesByHabit);
@@ -50,7 +50,7 @@ function archiveEndedMonthChallengesFor({ year, month }) {
 }
 
 function showRecap({ year, month }) {
-  const habits = getHabits().filter((h) => !h.archived);
+  const habits = getHabits({ includeDeleted: true });
   if (habits.length === 0) return; // nothing was tracked last month, nothing to recap
 
   const entriesByHabit = getEntriesByHabit(habits);
