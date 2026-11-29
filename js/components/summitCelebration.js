@@ -35,7 +35,7 @@ let dismissTimer = null;
 export function checkSummitCelebration() {
   if (active) return;
 
-  const habits = getHabits(); // excludes archived habits by default
+  const habits = getHabits({ includeDeleted: true });
   if (habits.length === 0) return;
 
   const state = loadState();

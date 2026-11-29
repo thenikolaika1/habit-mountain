@@ -1,15 +1,4 @@
-// Bumped again: fixed a stale "✓ пройдено" badge on the Испытания screen
-// (js/logic/challenges.js / js/views/challengesView.js) -- a challenge
-// completed in an earlier month, re-picked as active again by a later
-// month's deterministic rotation, used to show as already done (from the
-// OLD completion) even though that month's own progress hadn't actually
-// reached the bar yet. The active screen's "done" check is now
-// month-scoped (isChallengeDoneThisMonth); Достижения's permanent trophy
-// list is unaffected. Fetch handler below is cache-first (a hit never
-// re-checks the network), so a new cache name is the only way to make the
-// "activate" handler pick up a change instead of leaving the old app
-// shell cached indefinitely.
-const CACHE_NAME = "habit-mountain-v44";
+const CACHE_NAME = "habit-mountain-v45";
 
 const APP_SHELL = [
   "./",
@@ -31,6 +20,8 @@ const APP_SHELL = [
   "./js/state/entries.js",
   "./js/state/derive.js",
   "./js/logic/dateUtils.js",
+  "./js/logic/categories.js",
+  "./js/logic/habitIconTopics.js",
   "./js/logic/completion.js",
   "./js/logic/streaks.js",
   "./js/logic/points.js",
@@ -73,7 +64,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))))
+      .then((keys) => Promise.all(keys.filter((key) => key.startsWith("habit-mountain-v") && key !== CACHE_NAME).map((key) => caches.delete(key))))
       .then(() => self.clients.claim())
   );
 });

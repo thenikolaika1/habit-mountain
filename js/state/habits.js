@@ -1,5 +1,7 @@
 import { loadState, saveState, generateId } from "./storage.js";
 
+import { dateKeyFromDate, todayKey } from "../logic/dateUtils.js";
+
 export function getHabits({ includeArchived = false, includeDeleted = false } = {}) {
   const state = loadState();
   return state.habits.filter((h) => (includeArchived || !h.archived) && (includeDeleted || !h.deletedAt));
@@ -78,7 +80,13 @@ export function deleteHabit(id) {
 
 /** Undoes deleteHabit() — brings a soft-deleted habit back to the active lists. */
 export function restoreHabit(id) {
-  return updateHabit(id, { deletedAt: null });
+  const habit = getHabit(id);
+  if (!habit?.deletedAt) return habit;
+  const after = dateKeyFromDate(new Date(habit.deletedAt));
+  const before = todayKey();
+  const deletionGaps = Array.isArray(habit.deletionGaps) ? [...habit.deletionGaps] : [];
+  if (after < before) deletionGaps.push({ after, before });
+  return updateHabit(id, { deletedAt: null, deletionGaps });
 }
 
 /**

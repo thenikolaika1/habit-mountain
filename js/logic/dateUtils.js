@@ -135,6 +135,15 @@ export function earliestRelevantDateKey(habit, entries) {
   return earliestEntryKey < createdKey ? earliestEntryKey : createdKey;
 }
 
+/** Calendar dates during which the habit contributes to the daily goal. */
+export function habitDayFilter(habit, entries) {
+  const first = earliestRelevantDateKey(habit, entries);
+  const last = habit.deletedAt ? dateKeyFromDate(new Date(habit.deletedAt)) : null;
+  const pauses = Array.isArray(habit.deletionGaps) ? habit.deletionGaps : [];
+  return (key) => key >= first && (!last || key <= last) &&
+    (entries[key] !== undefined || !pauses.some((gap) => gap && gap.after < key && key < gap.before));
+}
+
 /** All dateKeys within a given month, in order. */
 export function allKeysInMonth(year, month) {
   const total = daysInMonth(year, month);

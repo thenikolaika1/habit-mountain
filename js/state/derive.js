@@ -26,14 +26,14 @@ export function getEntriesByHabit(habits) {
  * same numbers the UI is about to show.
  */
 export function getAppStats() {
-  const habits = getHabits();
+  const habits = getHabits({ includeDeleted: true });
   const entriesByHabit = getEntriesByHabit(habits);
   const stats = computeAppStats(habits, entriesByHabit);
   const newlyUnlocked = evaluateAndUnlock(stats);
 
   const t = todayParts();
   const currentMonthKey = monthKey(t.year, t.month);
-  const monthStats = computeMonthStats(t.year, t.month, stats.activeHabits, entriesByHabit);
+  const monthStats = computeMonthStats(t.year, t.month, stats.historyHabits, entriesByHabit);
   const newlyCompletedChallenges = evaluateAndUnlockChallenges(monthStats, currentMonthKey);
 
   return { stats, newlyUnlocked, newlyCompletedChallenges, monthStats, entriesByHabit };

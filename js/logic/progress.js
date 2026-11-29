@@ -1,7 +1,7 @@
 import { computeHabitStats } from "./points.js";
 import { computeCurrentStreak, computeOverallCurrentStreak } from "./streaks.js";
 import { isDayComplete } from "./completion.js";
-import { daysInMonth, formatDateKey, todayParts, earliestRelevantDateKey } from "./dateUtils.js";
+import { daysInMonth, formatDateKey, todayParts, habitDayFilter } from "./dateUtils.js";
 
 /**
  * Walks every day of a calendar month once, returning per-day results:
@@ -24,12 +24,12 @@ export function computeMonthDayResults(year, month, habits, entriesByHabit) {
   const total = daysInMonth(year, month);
   // Computed once per habit, not per day -- earliestRelevantDateKey() does
   // its own small scan of that habit's entries.
-  const startKeyByHabit = new Map(habits.map((h) => [h.id, earliestRelevantDateKey(h, entriesByHabit[h.id] || {})]));
+  const acceptsDay = new Map(habits.map((h) => [h.id, habitDayFilter(h, entriesByHabit[h.id] || {})]));
 
   const days = [];
   for (let day = 1; day <= total; day++) {
     const dateKey = formatDateKey(year, month, day);
-    const eligibleHabits = habits.filter((h) => startKeyByHabit.get(h.id) <= dateKey);
+    const eligibleHabits = habits.filter((h) => acceptsDay.get(h.id)(dateKey));
     const threshold = eligibleHabits.length / 2;
     let completedCount = 0;
     for (const habit of eligibleHabits) {
@@ -127,13 +127,11 @@ export function computeMonthStats(year, month, habits, entriesByHabit) {
  * never drift from the source-of-truth data.
  */
 export function computeAppStats(habits, entriesByHabit) {
-  // Defensive — the only real caller (state/derive.js) already passes
-  // getHabits()'s default (active-only) result, but this keeps that
-  // definition of "active" in one place rather than trusting every caller
-  // to have pre-filtered archived/soft-deleted habits out themselves.
+  // Active lists hide deleted habits; historical totals include their saved work.
   const activeHabits = habits.filter((h) => !h.archived && !h.deletedAt);
 
-  const perHabit = activeHabits.map((habit) => {
+  const historyHabits = habits.filter((h) => !h.archived);
+  const historyPerHabit = historyHabits.map((habit) => {
     const entries = entriesByHabit[habit.id] || {};
     const stats = computeHabitStats(habit, entries);
     return {
@@ -144,15 +142,18 @@ export function computeAppStats(habits, entriesByHabit) {
     };
   });
 
-  const totalPoints = perHabit.reduce((sum, p) => sum + p.totalPoints, 0);
-  const totalCompletedDays = perHabit.reduce((sum, p) => sum + p.completedDays, 0);
-  const bestStreakOverall = perHabit.reduce((max, p) => Math.max(max, p.bestStreak), 0);
-  const overallCurrentStreak = computeOverallCurrentStreak(activeHabits, entriesByHabit);
+  const perHabit = historyPerHabit.filter(({ habit }) => !habit.deletedAt);
+  const totalPoints = historyPerHabit.reduce((sum, p) => sum + p.totalPoints, 0);
+  const totalCompletedDays = historyPerHabit.reduce((sum, p) => sum + p.completedDays, 0);
+  const bestStreakOverall = historyPerHabit.reduce((max, p) => Math.max(max, p.bestStreak), 0);
+  const overallCurrentStreak = computeOverallCurrentStreak(historyHabits, entriesByHabit);
   const today = todayParts();
-  const overallProgress = computeMonthMountainProgress(today.year, today.month, activeHabits, entriesByHabit);
+  const overallProgress = computeMonthMountainProgress(today.year, today.month, historyHabits, entriesByHabit);
 
   return {
     activeHabits,
+    historyHabits,
+    historyPerHabit,
     perHabit,
     totalPoints,
     totalCompletedDays,

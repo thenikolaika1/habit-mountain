@@ -1,4 +1,4 @@
-import { allKeysInMonth, earliestRelevantDateKey } from "../logic/dateUtils.js";
+import { allKeysInMonth, habitDayFilter } from "../logic/dateUtils.js";
 import { isDayComplete, getNumericTotal } from "../logic/completion.js";
 import { todayAvatarIcon } from "../illustrations.js";
 
@@ -18,8 +18,7 @@ import { todayAvatarIcon } from "../illustrations.js";
  * callers should skip the row rather than show a meaningless "0 из 0".
  */
 function monthSummaryValueText(habit, entries, year, month) {
-  const startKey = earliestRelevantDateKey(habit, entries);
-  const keys = allKeysInMonth(year, month).filter((key) => key >= startKey);
+  const keys = allKeysInMonth(year, month).filter(habitDayFilter(habit, entries));
   if (keys.length === 0) return null;
 
   if (habit.type === "numeric") {
@@ -68,7 +67,7 @@ export function renderAllHabitsMonthSummary(perHabit, year, month) {
       return `
         <li class="month-habits-summary-row">
           ${todayAvatarIcon(habit)}
-          <span class="month-habits-summary-name">${escapeHtml(habit.name)}</span>
+          <span class="month-habits-summary-name">${escapeHtml(habit.name)}${habit.deletedAt ? " (удалена)" : ""}</span>
           <span class="month-habits-summary-value">${valueText}</span>
         </li>`;
     })
