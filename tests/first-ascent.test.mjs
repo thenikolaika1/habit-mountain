@@ -23,6 +23,45 @@ test("the first ascent counts only days from creation through month end", () => 
   assert.equal(month(10, false).progress, 14 / 30);
 });
 
+test("legacy saves in their first month recover the start from the earliest habit", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: new Date(2026, 10, 30, 12) });
+  const habits = [
+    { id: "read", createdAt: "2026-11-18T12:00:00", type: "boolean" },
+    { id: "sport", createdAt: "2026-11-09T12:00:00", type: "boolean" },
+  ];
+  const entries = { read: {}, sport: {} };
+  for (let day = 9; day <= 22; day++) {
+    const key = "2026-11-" + String(day).padStart(2, "0");
+    entries.sport[key] = true;
+    if (day >= 18) entries.read[key] = true;
+  }
+  const raw = { habits, entries, meta: { firstAscentStart: false } };
+  let saved = JSON.stringify(raw);
+  globalThis.localStorage = {
+    getItem: () => saved,
+    setItem: (_, value) => { saved = value; },
+  };
+  const state = loadState();
+  assert.equal(state.meta.firstAscentStart, "2026-11-09");
+  assert.deepEqual(state.entries, entries);
+  assert.equal(JSON.parse(saved).meta.firstAscentStart, "2026-11-09");
+  const stats = computeMonthStats(2026, 10, state.habits, state.entries, state.meta.firstAscentStart);
+  assert.equal(stats.shortened, true);
+  assert.equal(stats.progress, 14 / 22);
+  assert.equal(stats.remainingDays, 8);
+  assert.equal(migrate({ habits, entries }).meta.firstAscentStart, "2026-11-09");
+  assert.equal(migrate({
+    habits, entries: { ...entries, prior: { "2026-10-30": true } },
+  }).meta.firstAscentStart, false);
+  assert.equal(migrate({
+    habits: [{ ...habits[0], createdAt: "2026-11-02T12:00:00" }],
+    entries: { read: { "2026-10-31": true } },
+  }).meta.firstAscentStart, "2026-11-02");
+  t.mock.timers.setTime(new Date(2026, 11, 1, 12).getTime());
+  assert.equal(migrate(raw).meta.firstAscentStart, false);
+  assert.equal(migrate(JSON.parse(saved)).meta.firstAscentStart, "2026-11-09");
+});
+
 test("old saves retain their scale and new starts survive deletion and reload", () => {
   globalThis.localStorage = { setItem() {} };
   const entries = { old: { "2026-11-18": true } };

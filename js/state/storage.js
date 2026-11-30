@@ -2,10 +2,13 @@
 // any mutation without a framework. All reads/writes to the app's data MUST
 // go through loadState()/saveState() so schema shape stays consistent.
 
+import { addDaysToKey, dateKeyFromDate, EDITABLE_WINDOW_DAYS, todayKey } from "../logic/dateUtils.js";
+
 const STORAGE_KEY = "habit-mountain:v1";
 const SCHEMA_VERSION = 2;
 
 const DEFAULT_ICONS = ["⭐", "🌱", "💧", "📚", "🏃", "🧘", "🎯", "☀️"];
+const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
 
 function emptyState() {
   return {
@@ -32,6 +35,26 @@ function emptyState() {
       settings: { theme: "system", notificationsEnabled: false, defaultUnit: "раз" },
     },
   };
+}
+
+function recoverFirstAscentStart(habits, entries) {
+  const today = todayKey();
+  const monthStart = today.slice(0, 7) + "-01";
+  const createdDays = habits.map(({ createdAt }) => dateKeyFromDate(new Date(createdAt)));
+  if (!createdDays.length || createdDays.some((day) => !DATE_KEY.test(day) || day < monthStart || day > today)) {
+    return false;
+  }
+  // An older entry can be the only remaining evidence of a previous month.
+  const earliestBackfill = new Map(habits.map((habit, index) => [
+    habit.id,
+    addDaysToKey(createdDays[index], 1 - EDITABLE_WINDOW_DAYS),
+  ]));
+  const hasOlderEntries = Object.entries(entries).some(([id, days]) => {
+    const earliest = earliestBackfill.get(id) ?? monthStart;
+    return Object.keys(days || {}).some((day) => DATE_KEY.test(day) && day < monthStart && day < earliest);
+  });
+  if (hasOlderEntries) return false;
+  return createdDays.reduce((first, day) => (day < first ? day : first));
 }
 
 // Exported so settingsView.js's "Импорт данных" can run an uploaded export
@@ -84,12 +107,12 @@ export function migrate(raw) {
       defaultUnit: typeof rawSettings.defaultUnit === "string" && rawSettings.defaultUnit ? rawSettings.defaultUnit : "раз",
     };
   }
-  // null awaits the first habit; false keeps pre-update mountains on their original scale.
+  // Recover the first climb for legacy saves still in their first month.
   const start = raw.meta?.firstAscentStart;
-  if (typeof start === "string" && /^\d{4}-\d{2}-\d{2}$/.test(start)) {
+  if (typeof start === "string" && DATE_KEY.test(start)) {
     state.meta.firstAscentStart = start;
   } else if (start === false || state.habits.length || Object.keys(state.entries).length) {
-    state.meta.firstAscentStart = false;
+    state.meta.firstAscentStart = recoverFirstAscentStart(state.habits, state.entries);
   }
   return state;
 }
@@ -107,6 +130,10 @@ export function loadState() {
     }
     const parsed = JSON.parse(raw);
     cachedState = migrate(parsed);
+    const start = cachedState.meta.firstAscentStart;
+    if (typeof start === "string" && start !== parsed?.meta?.firstAscentStart) {
+      persistState(cachedState);
+    }
   } catch (err) {
     console.warn("Habit Mountain: failed to load state, starting fresh.", err);
     cachedState = emptyState();
@@ -116,12 +143,16 @@ export function loadState() {
 
 export function saveState(state) {
   cachedState = state;
+  persistState(state);
+  notifySubscribers();
+}
+
+function persistState(state) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch (err) {
     console.warn("Habit Mountain: failed to save state (quota exceeded?).", err);
   }
-  notifySubscribers();
 }
 
 export function subscribe(fn) {

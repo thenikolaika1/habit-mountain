@@ -56,7 +56,7 @@ export function addDaysToKey(dateKey, delta) {
 
 // Only the last 3 days — today, yesterday, and the day before — can be
 // checked off or edited. Everything older is locked, same as future dates.
-const EDITABLE_WINDOW_DAYS = 3;
+export const EDITABLE_WINDOW_DAYS = 3;
 
 /** {minKey, maxKey} inclusive bounds of the currently editable date range. */
 export function editableDateRange() {
