@@ -19,7 +19,9 @@ export function renderChallengesView(container) {
   // pickMonthlyChallenges()'s own order) — the pool's picked-per-month
   // order has no relation to difficulty on its own.
   const active = pickMonthlyChallenges(currentMonthKey)
-    .slice()
+    .map((challenge) => challenge.descriptionForMonth
+      ? { ...challenge, description: challenge.descriptionForMonth(monthStats) }
+      : challenge)
     .sort((a, b) => DIFFICULTY_RANK[a.difficulty] - DIFFICULTY_RANK[b.difficulty]);
 
   container.innerHTML = `

@@ -16,16 +16,24 @@ import { loadState, saveState } from "../state/storage.js";
 // the threshold (progress reaches 1 iff check passes) — kept side by side
 // per entry rather than deriving one from the other, since the natural
 // "fraction of the way there" isn't always a trivial reading of the
-// boolean rule (e.g. firstThreeCounted).
+// boolean rule.
 export const CHALLENGE_POOL = [
   {
     id: "stable_start",
     title: "Стабильный старт",
-    description: "Первые 3 дня месяца — большинство привычек выполнено каждый день",
+    description: "В первые дни подъёма выполняйте большинство привычек каждый день",
+    descriptionForMonth: (m) => {
+      if (!m.shortened) return "Первые 3 дня месяца — большинство привычек выполнено каждый день";
+      const start = m.startDays[0].day;
+      const end = m.startDays.at(-1).day;
+      return start === end
+        ? `Выполните большинство привычек в первый день подъёма (${start}-го числа)`
+        : `Выполняйте большинство привычек каждый день с ${start}-го по ${end}-е число`;
+    },
     icon: "🚀",
     difficulty: "easy",
-    check: (m) => m.firstThreeCounted,
-    progress: (m) => m.days.slice(0, 3).filter((d) => d.counted).length / 3,
+    check: (m) => m.startDays.every((d) => d.counted),
+    progress: (m) => m.startDays.filter((d) => d.counted).length / m.startDays.length,
   },
   {
     id: "warm_up",

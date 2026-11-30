@@ -58,20 +58,23 @@ export function computeMonthDayResults(year, month, habits, entriesByHabit) {
   return days;
 }
 
-function mountainTotals(days, firstAscentStart) {
+function getAscentDays(days, firstAscentStart) {
   const startIndex = days.findIndex((day) => day.dateKey === firstAscentStart);
-  const ascentDays = startIndex > 0 ? days.slice(startIndex) : days;
+  return startIndex > 0 ? days.slice(startIndex) : days;
+}
+
+function mountainTotals(days, ascentDays) {
   const earned = ascentDays.filter((day) => day.counted).length;
   return {
     progress: earned / ascentDays.length,
     remainingDays: ascentDays.length - earned,
-    shortened: startIndex > 0,
+    shortened: ascentDays !== days,
   };
 }
 
 export function computeMonthMountainProgress(year, month, habits, entriesByHabit, firstAscentStart) {
   const days = computeMonthDayResults(year, month, habits, entriesByHabit);
-  return mountainTotals(days, firstAscentStart).progress;
+  return mountainTotals(days, getAscentDays(days, firstAscentStart)).progress;
 }
 
 /**
@@ -109,10 +112,11 @@ export function computeMonthStats(year, month, habits, entriesByHabit, firstAsce
     }
   }
 
-  const firstThreeCounted = days.slice(0, 3).every((d) => d.counted);
-  const mountain = mountainTotals(days, firstAscentStart);
+  const ascentDays = getAscentDays(days, firstAscentStart);
+  const startDays = ascentDays.slice(0, 3);
+  const mountain = mountainTotals(days, ascentDays);
 
-  return { days, countedDays, totalMarks, bestCountedStreak, bestAnyStreak, firstThreeCounted, ...mountain };
+  return { days, countedDays, totalMarks, bestCountedStreak, bestAnyStreak, startDays, ...mountain };
 }
 
 /**
