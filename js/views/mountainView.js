@@ -4,7 +4,7 @@ import { POINTS_PER_DAY } from "../logic/points.js";
 import { todayKey, todayParts, monthLabel, weekdayHeader, buildMonthGrid, prevMonth, nextMonth } from "../logic/dateUtils.js";
 import { isDayComplete } from "../logic/completion.js";
 import { buildMountainSvg, buildProgressTrailPaths, MILESTONES } from "../mountainSvg.js";
-import { stageForProgress, computeMonthMountainProgress, computeMonthStats } from "../logic/progress.js";
+import { stageForProgress, computeMonthStats } from "../logic/progress.js";
 import { CHALLENGE_POOL } from "../logic/challenges.js";
 import { showToast } from "../components/toast.js";
 import { openDaySummary } from "./daySummaryView.js";
@@ -58,9 +58,8 @@ function clampToNotFuture(vm) {
  * challenge evaluation) — this is purely a display-time computation, never
  * persisted or fed back into anything.
  */
-function computeViewedMonthData(vm, activeHabits, entriesByHabit) {
-  const overallProgress = computeMonthMountainProgress(vm.year, vm.month, activeHabits, entriesByHabit);
-  const monthStats = computeMonthStats(vm.year, vm.month, activeHabits, entriesByHabit);
+function computeViewedMonthData(vm, activeHabits, entriesByHabit, firstAscentStart) {
+  const monthStats = computeMonthStats(vm.year, vm.month, activeHabits, entriesByHabit, firstAscentStart);
   // "Идеальные дни" — a plain COUNT of days within the browsed month where
   // every eligible habit was done (monthStats.days[].perfect, the same
   // per-day flag challenges.js's "Безупречный месяц" checks), NOT a
@@ -74,7 +73,18 @@ function computeViewedMonthData(vm, activeHabits, entriesByHabit) {
   // only), not the lifetime bonus-crossing total computeHabitStats() tracks
   // — see points.js's own comment on why that one isn't month-bucketable.
   const monthPoints = monthStats.totalMarks * POINTS_PER_DAY;
-  return { overallProgress, monthStats, perfectDaysCount, monthPoints };
+  return { overallProgress: monthStats.progress, monthStats, perfectDaysCount, monthPoints };
+}
+
+const dayForms = new Intl.PluralRules("ru");
+const dayWords = { one: "день", few: "дня", many: "дней" };
+
+function monthSubtitle(current, monthStats) {
+  if (!current) return "Архив — только просмотр";
+  if (!monthStats.shortened) return "1-го числа обновляется";
+  const remaining = monthStats.remainingDays;
+  if (remaining === 0) return "Вершина покорена!";
+  return `До вершины — ${remaining} ${dayWords[dayForms.select(remaining)]}`;
 }
 
 export function renderMountainView(container) {
@@ -83,7 +93,7 @@ export function renderMountainView(container) {
   // anywhere (Достижения only lists challenges now), so it's intentionally
   // not toasted here: a celebration for something invisible would just be
   // confusing.
-  const { stats, newlyCompletedChallenges, entriesByHabit } = getAppStats();
+  const { stats, firstAscentStart, newlyCompletedChallenges, entriesByHabit } = getAppStats();
   const tKey = todayKey();
 
   if (newlyCompletedChallenges.length > 0) {
@@ -94,7 +104,7 @@ export function renderMountainView(container) {
   if (viewedMonth === null) viewedMonth = todayParts();
   const vm = clampToNotFuture(viewedMonth);
   viewedMonth = vm;
-  const viewedData = computeViewedMonthData(vm, stats.historyHabits, entriesByHabit);
+  const viewedData = computeViewedMonthData(vm, stats.historyHabits, entriesByHabit, firstAscentStart);
 
   if (container.querySelector(".mountain-wrap svg")) {
     patchMountainView(container, stats, tKey, vm, viewedData);
@@ -118,7 +128,7 @@ function renderFreshMountainView(container, stats, tKey, vm, viewedData) {
             <span class="progress-month-nav-label" id="progress-month-label">Гора за ${monthLabel(vm.year, vm.month)}</span>
             <button type="button" class="progress-month-nav-btn" data-dir="next" id="progress-month-next-btn" aria-label="Следующий месяц" ${atCurrent ? "disabled" : ""}>${iconChevronRight()}</button>
           </div>
-          <p class="mountain-month-subtitle" id="progress-month-subtitle">${atCurrent ? "1-го числа обновляется" : "Архив — только просмотр"}</p>
+          <p class="mountain-month-subtitle" id="progress-month-subtitle">${monthSubtitle(atCurrent, viewedData.monthStats)}</p>
         </div>
       </div>
 
@@ -168,7 +178,7 @@ function patchMountainView(container, stats, tKey, vm, viewedData) {
   const atCurrent = isCurrentMonth(vm);
 
   container.querySelector("#progress-month-label").textContent = `Гора за ${monthLabel(vm.year, vm.month)}`;
-  container.querySelector("#progress-month-subtitle").textContent = atCurrent ? "1-го числа обновляется" : "Архив — только просмотр";
+  container.querySelector("#progress-month-subtitle").textContent = monthSubtitle(atCurrent, viewedData.monthStats);
   container.querySelector("#progress-month-next-btn").disabled = atCurrent;
 
   container.querySelector("#stat-points").textContent = viewedData.monthPoints;

@@ -44,7 +44,7 @@ export function checkSummitCelebration() {
   if (state.meta.summitCelebrationShownMonth === currentKey) return;
 
   const entriesByHabit = getEntriesByHabit(habits);
-  const progress = computeMonthMountainProgress(t.year, t.month, habits, entriesByHabit);
+  const progress = computeMonthMountainProgress(t.year, t.month, habits, entriesByHabit, state.meta.firstAscentStart);
   if (progress < 1) return;
 
   // Persisted BEFORE showCelebration() runs: saveState() below

@@ -13,6 +13,7 @@ function emptyState() {
     habits: [],
     entries: {},
     meta: {
+      firstAscentStart: null,
       unlockedAchievements: {},
       completedChallenges: {},
       incompleteChallenges: {},
@@ -82,6 +83,13 @@ export function migrate(raw) {
       notificationsEnabled: rawSettings.notificationsEnabled === true,
       defaultUnit: typeof rawSettings.defaultUnit === "string" && rawSettings.defaultUnit ? rawSettings.defaultUnit : "раз",
     };
+  }
+  // null awaits the first habit; false keeps pre-update mountains on their original scale.
+  const start = raw.meta?.firstAscentStart;
+  if (typeof start === "string" && /^\d{4}-\d{2}-\d{2}$/.test(start)) {
+    state.meta.firstAscentStart = start;
+  } else if (start === false || state.habits.length || Object.keys(state.entries).length) {
+    state.meta.firstAscentStart = false;
   }
   return state;
 }

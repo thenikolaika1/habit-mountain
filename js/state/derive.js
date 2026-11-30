@@ -4,6 +4,7 @@
 // to get "current numbers" — nothing here is cached or persisted itself
 // (aside from achievement unlocks, which evaluateAndUnlock persists).
 
+import { loadState } from "./storage.js";
 import { getHabits } from "./habits.js";
 import { getEntriesForHabit } from "./entries.js";
 import { computeAppStats, computeMonthStats } from "../logic/progress.js";
@@ -28,13 +29,14 @@ export function getEntriesByHabit(habits) {
 export function getAppStats() {
   const habits = getHabits({ includeDeleted: true });
   const entriesByHabit = getEntriesByHabit(habits);
-  const stats = computeAppStats(habits, entriesByHabit);
+  const { firstAscentStart } = loadState().meta;
+  const stats = computeAppStats(habits, entriesByHabit, firstAscentStart);
   const newlyUnlocked = evaluateAndUnlock(stats);
 
   const t = todayParts();
   const currentMonthKey = monthKey(t.year, t.month);
-  const monthStats = computeMonthStats(t.year, t.month, stats.historyHabits, entriesByHabit);
+  const monthStats = computeMonthStats(t.year, t.month, stats.historyHabits, entriesByHabit, firstAscentStart);
   const newlyCompletedChallenges = evaluateAndUnlockChallenges(monthStats, currentMonthKey);
 
-  return { stats, newlyUnlocked, newlyCompletedChallenges, monthStats, entriesByHabit };
+  return { stats, firstAscentStart, newlyUnlocked, newlyCompletedChallenges, monthStats, entriesByHabit };
 }

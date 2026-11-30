@@ -45,7 +45,7 @@ function archiveEndedMonthChallengesFor({ year, month }) {
   const habits = getHabits({ includeDeleted: true });
   if (habits.length === 0) return;
   const entriesByHabit = getEntriesByHabit(habits);
-  const endedMonthStats = computeMonthStats(year, month, habits, entriesByHabit);
+  const endedMonthStats = computeMonthStats(year, month, habits, entriesByHabit, loadState().meta.firstAscentStart);
   archiveEndedMonthChallenges(endedMonthStats, monthKey(year, month));
 }
 
@@ -54,7 +54,7 @@ function showRecap({ year, month }) {
   if (habits.length === 0) return; // nothing was tracked last month, nothing to recap
 
   const entriesByHabit = getEntriesByHabit(habits);
-  const progress = computeMonthMountainProgress(year, month, habits, entriesByHabit);
+  const progress = computeMonthMountainProgress(year, month, habits, entriesByHabit, loadState().meta.firstAscentStart);
   const pct = Math.round(progress * 100);
   const stage = stageForProgress(progress);
   const reachedSummit = progress >= 1;

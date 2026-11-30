@@ -46,6 +46,9 @@ export function addHabit({ name, type, unit = "", target = null, color = null, i
     // "Удалённые привычки", the day-summary popup) with a "(удалена)" tag.
     deletedAt: null,
   };
+  if (state.meta.firstAscentStart === null && state.habits.length === 0) {
+    state.meta.firstAscentStart = dateKeyFromDate(new Date(habit.createdAt));
+  }
   state.habits.push(habit);
   saveState(state);
   return habit;

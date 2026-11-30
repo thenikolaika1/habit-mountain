@@ -58,25 +58,20 @@ export function computeMonthDayResults(year, month, habits, entriesByHabit) {
   return days;
 }
 
-/**
- * Mountain progress for one calendar month: each qualifying day (see
- * computeMonthDayResults) contributes 1/daysInMonth toward the summit.
- * This is deliberately NOT the lifetime points total — the mountain
- * always restarts at the beginning of a month, and can only be finished
- * by a consistently strong month, not a 15-day burst. Future days need no
- * special-casing: they simply have no entries yet, so they don't count
- * until they're actually lived through.
- */
-export function computeMonthMountainProgress(year, month, habits, entriesByHabit) {
-  if (habits.length === 0) return 0;
+function mountainTotals(days, firstAscentStart) {
+  const startIndex = days.findIndex((day) => day.dateKey === firstAscentStart);
+  const ascentDays = startIndex > 0 ? days.slice(startIndex) : days;
+  const earned = ascentDays.filter((day) => day.counted).length;
+  return {
+    progress: earned / ascentDays.length,
+    remainingDays: ascentDays.length - earned,
+    shortened: startIndex > 0,
+  };
+}
+
+export function computeMonthMountainProgress(year, month, habits, entriesByHabit, firstAscentStart) {
   const days = computeMonthDayResults(year, month, habits, entriesByHabit);
-  // Count qualifying days as an integer and divide once at the end, rather
-  // than summing a fractional step per day — repeatedly adding 1/total can
-  // land a fraction of a ULP short of 1 (e.g. 0.9999999999999998), which
-  // would make a fully-completed month narrowly fail an ">= 1" summit check.
-  // A single integer division is exact when countedDays === total.
-  const countedDays = days.filter((d) => d.counted).length;
-  return Math.min(1, countedDays / days.length);
+  return mountainTotals(days, firstAscentStart).progress;
 }
 
 /**
@@ -86,7 +81,7 @@ export function computeMonthMountainProgress(year, month, habits, entriesByHabit
  * are meant to be achievable within a single month, not by lifetime
  * accumulation.
  */
-export function computeMonthStats(year, month, habits, entriesByHabit) {
+export function computeMonthStats(year, month, habits, entriesByHabit, firstAscentStart) {
   const days = computeMonthDayResults(year, month, habits, entriesByHabit);
   const countedDays = days.filter((d) => d.counted).length;
   const totalMarks = days.reduce((sum, d) => sum + d.completedCount, 0);
@@ -115,9 +110,9 @@ export function computeMonthStats(year, month, habits, entriesByHabit) {
   }
 
   const firstThreeCounted = days.slice(0, 3).every((d) => d.counted);
-  const progress = habits.length === 0 ? 0 : Math.min(1, countedDays / days.length);
+  const mountain = mountainTotals(days, firstAscentStart);
 
-  return { days, countedDays, totalMarks, bestCountedStreak, bestAnyStreak, firstThreeCounted, progress };
+  return { days, countedDays, totalMarks, bestCountedStreak, bestAnyStreak, firstThreeCounted, ...mountain };
 }
 
 /**
@@ -126,7 +121,7 @@ export function computeMonthStats(year, month, habits, entriesByHabit) {
  * Nothing here is persisted — it's recomputed on every render so it can
  * never drift from the source-of-truth data.
  */
-export function computeAppStats(habits, entriesByHabit) {
+export function computeAppStats(habits, entriesByHabit, firstAscentStart) {
   // Active lists hide deleted habits; historical totals include their saved work.
   const activeHabits = habits.filter((h) => !h.archived && !h.deletedAt);
 
@@ -148,7 +143,7 @@ export function computeAppStats(habits, entriesByHabit) {
   const bestStreakOverall = historyPerHabit.reduce((max, p) => Math.max(max, p.bestStreak), 0);
   const overallCurrentStreak = computeOverallCurrentStreak(historyHabits, entriesByHabit);
   const today = todayParts();
-  const overallProgress = computeMonthMountainProgress(today.year, today.month, historyHabits, entriesByHabit);
+  const overallProgress = computeMonthMountainProgress(today.year, today.month, historyHabits, entriesByHabit, firstAscentStart);
 
   return {
     activeHabits,
