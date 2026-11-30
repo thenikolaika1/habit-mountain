@@ -39,11 +39,12 @@ function emptyState() {
 
 function recoverFirstAscentStart(habits, entries) {
   const today = todayKey();
-  const monthStart = today.slice(0, 7) + "-01";
   const createdDays = habits.map(({ createdAt }) => dateKeyFromDate(new Date(createdAt)));
-  if (!createdDays.length || createdDays.some((day) => !DATE_KEY.test(day) || day < monthStart || day > today)) {
+  if (!createdDays.length || createdDays.some((day) => !DATE_KEY.test(day) || day > today)) {
     return false;
   }
+  const firstDay = createdDays.reduce((first, day) => (day < first ? day : first));
+  const monthStart = firstDay.slice(0, 7) + "-01";
   // An older entry can be the only remaining evidence of a previous month.
   const earliestBackfill = new Map(habits.map((habit, index) => [
     habit.id,
@@ -54,7 +55,7 @@ function recoverFirstAscentStart(habits, entries) {
     return Object.keys(days || {}).some((day) => DATE_KEY.test(day) && day < monthStart && day < earliest);
   });
   if (hasOlderEntries) return false;
-  return createdDays.reduce((first, day) => (day < first ? day : first));
+  return firstDay;
 }
 
 // Exported so settingsView.js's "Импорт данных" can run an uploaded export
@@ -107,7 +108,7 @@ export function migrate(raw) {
       defaultUnit: typeof rawSettings.defaultUnit === "string" && rawSettings.defaultUnit ? rawSettings.defaultUnit : "раз",
     };
   }
-  // Recover the first climb for legacy saves still in their first month.
+  // Recover the first climb even if its month ended before the app updated.
   const start = raw.meta?.firstAscentStart;
   if (typeof start === "string" && DATE_KEY.test(start)) {
     state.meta.firstAscentStart = start;

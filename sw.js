@@ -1,4 +1,4 @@
-const CACHE_NAME = "habit-mountain-v47";
+const CACHE_NAME = "habit-mountain-v48";
 
 const APP_SHELL = [
   "./",
@@ -55,7 +55,7 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL))
+      .then((cache) => cache.addAll(APP_SHELL.map((url) => new Request(url, { cache: "reload" }))))
       .then(() => self.skipWaiting())
   );
 });

@@ -23,8 +23,8 @@ test("the first ascent counts only days from creation through month end", () => 
   assert.equal(month(10, false).progress, 14 / 30);
 });
 
-test("legacy saves in their first month recover the start from the earliest habit", (t) => {
-  t.mock.timers.enable({ apis: ["Date"], now: new Date(2026, 10, 30, 12) });
+test("legacy saves recover the first climb after its month has ended", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: new Date(2026, 11, 1, 12) });
   const habits = [
     { id: "read", createdAt: "2026-11-18T12:00:00", type: "boolean" },
     { id: "sport", createdAt: "2026-11-09T12:00:00", type: "boolean" },
@@ -57,8 +57,9 @@ test("legacy saves in their first month recover the start from the earliest habi
     habits: [{ ...habits[0], createdAt: "2026-11-02T12:00:00" }],
     entries: { read: { "2026-10-31": true } },
   }).meta.firstAscentStart, "2026-11-02");
-  t.mock.timers.setTime(new Date(2026, 11, 1, 12).getTime());
-  assert.equal(migrate(raw).meta.firstAscentStart, false);
+  const secondMonth = computeMonthStats(2026, 11, state.habits, state.entries, state.meta.firstAscentStart);
+  assert.equal(secondMonth.shortened, false);
+  assert.equal(secondMonth.remainingDays, 31);
   assert.equal(migrate(JSON.parse(saved)).meta.firstAscentStart, "2026-11-09");
 });
 

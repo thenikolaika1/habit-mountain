@@ -128,10 +128,6 @@ startOnboarding();
 // (or on a broken connection, indefinitely stall) this offline-critical
 // step for a purely cosmetic one.
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js").catch((err) => {
-    console.warn("Habit Mountain: service worker registration failed.", err);
-  });
-
   // Auto-picks-up-updates: sw.js's install/activate handlers already call
   // self.skipWaiting()/self.clients.claim(), so a newly-pushed version
   // activates and takes over as soon as the browser notices sw.js changed
@@ -161,4 +157,19 @@ if ("serviceWorker" in navigator) {
       location.reload();
     });
   }
+
+  const registration = navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" });
+  registration.catch((err) => {
+    console.warn("Habit Mountain: service worker registration failed.", err);
+  });
+
+  function checkForUpdate() {
+    if (document.visibilityState !== "visible" || !navigator.onLine || !navigator.serviceWorker.controller) return;
+    registration.then((worker) => worker.update()).catch(() => {
+      // The installed version remains available when the update request fails.
+    });
+  }
+
+  document.addEventListener("visibilitychange", checkForUpdate);
+  window.addEventListener("online", checkForUpdate);
 }
