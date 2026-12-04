@@ -51,8 +51,15 @@ export function renderChallengesView(container) {
   });
 }
 
+// Mountain milestones display actual ascent, not the fraction of the milestone.
+function displayProgress(challenge, monthStats) {
+  return ["climb_third", "climb_half"].includes(challenge.id)
+    ? monthStats.progress
+    : getChallengeProgress(challenge, monthStats);
+}
+
 function challengeCardHtml(challenge, done, monthStats, activeMonthKey) {
-  const pct = done ? 1 : getChallengeProgress(challenge, monthStats);
+  const pct = done ? 1 : displayProgress(challenge, monthStats);
   const diff = DIFFICULTY_META[challenge.difficulty];
   return `
     <div class="challenge-card media-card ${done ? "is-done" : ""}" data-challenge-id="${challenge.id}" role="button" tabindex="0">
@@ -69,7 +76,7 @@ function challengeCardHtml(challenge, done, monthStats, activeMonthKey) {
 }
 
 function openChallengeDetail(challenge, done, monthStats) {
-  const pct = Math.round((done ? 1 : getChallengeProgress(challenge, monthStats)) * 100);
+  const pct = Math.round((done ? 1 : displayProgress(challenge, monthStats)) * 100);
   openModal({
     title: challenge.title,
     bodyHtml: `
