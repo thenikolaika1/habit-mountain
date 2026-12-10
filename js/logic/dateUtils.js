@@ -54,14 +54,18 @@ export function addDaysToKey(dateKey, delta) {
   return dateKeyFromDate(date);
 }
 
-// Only the last 3 days — today, yesterday, and the day before — can be
-// checked off or edited. Everything older is locked, same as future dates.
+// Kept for legacy-save migration: older versions used a 3-day backfill
+// window when deciding whether old entries predated a user's first ascent.
+// It no longer controls which dates can be edited in the current UI.
 export const EDITABLE_WINDOW_DAYS = 3;
 
-/** {minKey, maxKey} inclusive bounds of the currently editable date range. */
+/** {minKey, maxKey} inclusive bounds: the whole current month through today. */
 export function editableDateRange() {
-  const tKey = todayKey();
-  return { minKey: addDaysToKey(tKey, -(EDITABLE_WINDOW_DAYS - 1)), maxKey: tKey };
+  const today = todayParts();
+  return {
+    minKey: formatDateKey(today.year, today.month, 1),
+    maxKey: formatDateKey(today.year, today.month, today.day),
+  };
 }
 
 export function isDateEditable(dateKey) {
