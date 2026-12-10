@@ -14,14 +14,13 @@ export function getEntriesForHabit(habitId) {
 }
 
 /**
- * Sets the value for a habit on a given date. Only the last 3 days (today,
- * yesterday, the day before) may be edited — everything else, future or
- * older, is rejected defensively (UI should already prevent this via
- * disabled cells).
+ * Sets the value for a habit on a given date. Any day in the current month
+ * up to and including today may be edited. Previous months and future dates
+ * are rejected defensively (the calendar UI also disables those cells).
  */
 export function setEntry(habitId, dateKey, value) {
   if (!isDateEditable(dateKey)) {
-    console.warn("Habit Mountain: refused to set an entry outside the editable 3-day window.", dateKey);
+    console.warn("Habit Mountain: refused to set an entry outside the current-month editable range.", dateKey);
     return;
   }
   const state = loadState();
