@@ -122,13 +122,10 @@ function dayPillHtml(habit, entries, cell) {
   const numericTotal = habit.type === "numeric" ? getNumericTotal(value) : 0;
   const valueLabel = numericTotal > 0 ? `${numericTotal}${habit.unit ? ` ${escapeHtml(habit.unit)}` : ""}` : "";
 
-  // `locked` only means "not editable right now" (outside the 3-day
-  // window, in the future, or before the habit existed) — it must not hide
-  // whether the day was actually completed. Checking `done` first (was:
-  // `locked ? "locked" : done ? "done" : "empty"`) fixed a real bug where
-  // a genuinely completed day older than the 3-day edit window silently
-  // showed as "locked"/not done, because the old ternary never even
-  // looked at `done` once the day was outside that window.
+  // `locked` only means "not editable right now" (outside the current
+  // month, in the future, or before the habit existed) — it must not hide
+  // whether the day was actually completed. Checking `done` first keeps
+  // older completed history visible even though previous months are read-only.
   const ringState = done ? "done" : locked ? "locked" : "empty";
   // A completed day that isn't "today" gets the paler/muted checkmark —
   // visually distinct from today's vivid green, whether or not it's still
