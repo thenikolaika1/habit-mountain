@@ -1,12 +1,14 @@
-import { getHabits, addHabit, updateHabit, archiveHabit, deleteHabit } from "../state/habits.js";
+import { getHabits, addHabit, updateHabit, archiveHabit, completeHabit, deleteHabit, resumeHabit } from "../state/habits.js";
 import { getEntriesForHabit } from "../state/entries.js";
 import { computeCurrentStreak } from "../logic/streaks.js";
-import { openModal, closeModal, openConfirm } from "../components/modal.js";
+import { openModal, openConfirm } from "../components/modal.js";
 import { UNITS, UNIT_ICONS } from "../logic/units.js";
 import { loadState } from "../state/storage.js";
 import { sproutIllustration, statusRing, heroIllustrationForHabit, wirePhotoFallback, iconSearch } from "../illustrations.js";
 import { isDayComplete } from "../logic/completion.js";
-import { todayKey } from "../logic/dateUtils.js";
+import { completedOn, todayKey } from "../logic/dateUtils.js";
+
+import { showToast } from "../components/toast.js";
 
 const POPULAR_HABITS = [
   { name: "Пить воду", type: "boolean", icon: "💧", color: "#3a7bd5" },
@@ -18,7 +20,10 @@ const POPULAR_HABITS = [
 ];
 
 export function renderHabitsView(container) {
-  const habits = getHabits();
+  const completedOpen = container.querySelector(".completed-habits")?.open;
+  const allHabits = getHabits({ includeCompleted: true });
+  const habits = allHabits.filter((habit) => !completedOn(habit));
+  const finished = allHabits.filter(completedOn).sort((a, b) => completedOn(b).localeCompare(completedOn(a)));
 
   container.innerHTML = `
     <section class="view">
@@ -33,7 +38,9 @@ export function renderHabitsView(container) {
         <input type="search" id="habit-search" placeholder="Найти привычку" />
       </div>
 
-      <div id="habits-list-section">${habits.length === 0 ? emptyStateHtml() : habitsListHtml(habits)}</div>
+      <div id="habits-list-section">${habits.length === 0 ? emptyStateHtml(finished.length > 0) : habitsListHtml(habits)}</div>
+
+      ${finished.length > 0 ? completedHabitsHtml(finished, completedOpen) : ""}
 
       <h3 class="section-heading">Популярные привычки</h3>
       <div class="popular-habits-row">${popularHabitsHtml()}</div>
@@ -41,7 +48,12 @@ export function renderHabitsView(container) {
     <button type="button" class="fab" id="add-habit-fab" aria-label="Добавить привычку">+</button>
   `;
 
-  wireHabitsList(container, habits);
+  wireHabitsList(container);
+  container.querySelectorAll("[data-resume-habit]").forEach((button, index) => {
+    button.addEventListener("click", () => {
+      if (!resumeHabit(finished[index].id)) showToast("Не удалось возобновить привычку");
+    });
+  });
   wirePhotoFallback(container);
 
   container.querySelector("#habit-search").addEventListener("input", (e) => {
@@ -52,9 +64,9 @@ export function renderHabitsView(container) {
       filtered.length === 0
         ? query
           ? `<div class="empty-state card"><p>Ничего не нашлось по запросу «${escapeHtml(e.target.value.trim())}».</p></div>`
-          : emptyStateHtml()
+          : emptyStateHtml(finished.length > 0)
         : habitsListHtml(filtered);
-    wireHabitsList(container, filtered);
+    wireHabitsList(container);
     wirePhotoFallback(listSection);
   });
 
@@ -68,7 +80,27 @@ export function renderHabitsView(container) {
   container.querySelector("#add-habit-fab").addEventListener("click", () => openAddHabitModal());
 }
 
-function wireHabitsList(container, habits) {
+function completedHabitsHtml(habits, open) {
+  return `
+    <details class="card completed-habits"${open ? " open" : ""}>
+      <summary>Завершённые привычки <span class="completed-habits-count">${habits.length}</span></summary>
+      <ul class="completed-habits-list">
+        ${habits.map((habit) => {
+          const [year, month, day] = completedOn(habit).split("-");
+          return `
+            <li class="completed-habit-row">
+              <div class="settings-row-label">
+                <a class="completed-habit-link" href="#/habits/${encodeURIComponent(habit.id)}">${escapeHtml(habit.name)}</a>
+                <div class="settings-row-desc">Завершена ${day}.${month}.${year}</div>
+              </div>
+              <button type="button" class="btn" data-resume-habit>Продолжить</button>
+            </li>`;
+        }).join("")}
+      </ul>
+    </details>`;
+}
+
+function wireHabitsList(container) {
   container.querySelectorAll(".habit-card").forEach((card) => {
     const open = () => {
       location.hash = `#/habits/${card.dataset.habitId}`;
@@ -93,11 +125,13 @@ function wireHabitsList(container, habits) {
   });
 }
 
-function emptyStateHtml() {
+function emptyStateHtml(hasCompleted) {
   return `
     <div class="empty-state card">
       ${sproutIllustration()}
-      <p>Привычек пока нет. Нажмите «+», чтобы добавить первую — простую (галочка) или числовую.</p>
+      <p>${hasCompleted
+        ? "Активных привычек нет. Добавьте новую или продолжите завершённую."
+        : "Привычек пока нет. Нажмите «+», чтобы добавить первую — простую (галочка) или числовую."}</p>
     </div>`;
 }
 
@@ -177,6 +211,9 @@ function habitFormHtml(habit) {
       ${
         habit
           ? `<div class="modal-actions">
+              <button type="button" id="habit-complete" class="btn btn-block">Завершить привычку</button>
+            </div>
+            <div class="modal-actions">
               <button type="button" id="habit-archive" class="btn btn-block">Архивировать</button>
               <button type="button" id="habit-delete" class="btn btn-danger btn-block">Удалить</button>
             </div>`
@@ -228,6 +265,16 @@ function wireHabitForm(sheet, close, { habit } = {}) {
   });
 
   if (habit) {
+    sheet.querySelector("#habit-complete").addEventListener("click", () => {
+      openConfirm({
+        title: "Завершить привычку?",
+        message: `История «${escapeHtml(habit.name)}» сохранится. Со следующего дня отмечать привычку больше не нужно. Её можно продолжить в разделе «Завершённые привычки».`,
+        confirmLabel: "Завершить привычку",
+        onConfirm: () => {
+          if (!completeHabit(habit.id)) showToast("Не удалось завершить привычку");
+        },
+      });
+    });
     sheet.querySelector("#habit-archive").addEventListener("click", () => {
       archiveHabit(habit.id);
       close();

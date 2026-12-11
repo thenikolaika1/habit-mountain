@@ -8,7 +8,7 @@
 import { loadState, saveState } from "../state/storage.js";
 import { getHabits } from "../state/habits.js";
 import { getEntriesByHabit } from "../state/derive.js";
-import { computeMonthMountainProgress, computeMonthStats, stageForProgress } from "../logic/progress.js";
+import { computeMonthStats, stageForProgress } from "../logic/progress.js";
 import { archiveEndedMonthChallenges } from "../logic/challenges.js";
 import { todayParts, prevMonth, monthKey, monthLabel } from "../logic/dateUtils.js";
 import { openModal } from "./modal.js";
@@ -21,8 +21,7 @@ export function maybeShowMonthRecap() {
 
   if (lastSeenKey && lastSeenKey !== currentKey) {
     const ended = prevMonth(today);
-    archiveEndedMonthChallengesFor(ended);
-    showRecap(ended);
+    recapEndedMonth(ended, state.meta.firstAscentStart);
   }
 
   if (lastSeenKey !== currentKey) {
@@ -31,30 +30,16 @@ export function maybeShowMonthRecap() {
   }
 }
 
-/**
- * Recomputes the ended month's own challenge stats independently (not
- * whatever the app last happened to have cached) and hands them to
- * archiveEndedMonthChallenges() — completes anything that actually
- * cleared the bar but was never caught live, and records the rest as
- * unfinished attempts (see js/logic/challenges.js). Runs regardless of
- * whether there's anything to recap-show below, since a habit-free month
- * still needs its (trivially all-zero) challenge state settled — cheap
- * either way, and keeps this the one place month-end bookkeeping happens.
- */
-function archiveEndedMonthChallengesFor({ year, month }) {
-  const habits = getHabits({ includeDeleted: true });
+function recapEndedMonth({ year, month }, firstAscentStart) {
+  const habits = getHabits({ includeDeleted: true, includeCompleted: true });
   if (habits.length === 0) return;
-  const entriesByHabit = getEntriesByHabit(habits);
-  const endedMonthStats = computeMonthStats(year, month, habits, entriesByHabit, loadState().meta.firstAscentStart);
-  archiveEndedMonthChallenges(endedMonthStats, monthKey(year, month));
+  const stats = computeMonthStats(year, month, habits, getEntriesByHabit(habits), firstAscentStart);
+  if (stats.ascentDaysCount === 0) return;
+  archiveEndedMonthChallenges(stats, monthKey(year, month));
+  showRecap(year, month, stats.progress);
 }
 
-function showRecap({ year, month }) {
-  const habits = getHabits({ includeDeleted: true });
-  if (habits.length === 0) return; // nothing was tracked last month, nothing to recap
-
-  const entriesByHabit = getEntriesByHabit(habits);
-  const progress = computeMonthMountainProgress(year, month, habits, entriesByHabit, loadState().meta.firstAscentStart);
+function showRecap(year, month, progress) {
   const pct = Math.round(progress * 100);
   const stage = stageForProgress(progress);
   const reachedSummit = progress >= 1;

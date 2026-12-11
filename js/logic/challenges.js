@@ -23,7 +23,13 @@ export const CHALLENGE_POOL = [
     title: "Стабильный старт",
     description: "В первые дни подъёма выполняйте большинство привычек каждый день",
     descriptionForMonth: (m) => {
-      if (!m.shortened) return "Первые 3 дня месяца — большинство привычек выполнено каждый день";
+      if (m.startDays.length === 0) return "В первые дни подъёма не было активных привычек";
+      if (m.startDays.length === 3 && m.startDays[0].day === 1 && m.startDays.at(-1).day === 3) {
+        return "Первые 3 дня месяца — большинство привычек выполнено каждый день";
+      }
+      if (m.startDays.length === 2 && m.startDays[1].day - m.startDays[0].day > 1) {
+        return `Выполните большинство привычек в первые дни подъёма (${m.startDays.map((day) => day.day).join(" и ")})`;
+      }
       const start = m.startDays[0].day;
       const end = m.startDays.at(-1).day;
       return start === end
@@ -32,7 +38,7 @@ export const CHALLENGE_POOL = [
     },
     icon: "🚀",
     difficulty: "easy",
-    check: (m) => m.startDays.every((d) => d.counted),
+    check: (m) => m.startDays.length > 0 && m.startDays.every((d) => d.counted),
     progress: (m) => m.startDays.filter((d) => d.counted).length / m.startDays.length,
   },
   {
@@ -122,8 +128,8 @@ export const CHALLENGE_POOL = [
     description: "Все привычки выполнены каждый день месяца — без единого пропуска",
     icon: "💎",
     difficulty: "hard",
-    check: (m) => m.days.every((d) => d.perfect),
-    progress: (m) => m.days.filter((d) => d.perfect).length / m.days.length,
+    check: (m) => m.days.some((d) => d.perfect) && m.days.every((d) => d.perfect || d.neutral),
+    progress: (m) => m.days.filter((d) => d.perfect).length / m.days.filter((d) => !d.neutral).length,
   },
 ];
 

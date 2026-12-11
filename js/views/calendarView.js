@@ -2,7 +2,7 @@ import { getHabit } from "../state/habits.js";
 import { getEntriesForHabit } from "../state/entries.js";
 import { computeCurrentStreak } from "../logic/streaks.js";
 import { isDayComplete, getNumericTotal } from "../logic/completion.js";
-import { buildMonthGrid, monthLabel, prevMonth, nextMonth, todayParts, earliestRelevantDateKey } from "../logic/dateUtils.js";
+import { buildMonthGrid, monthLabel, prevMonth, nextMonth, todayParts, completedOn, habitBreakFilter, earliestRelevantDateKey } from "../logic/dateUtils.js";
 import { renderMonthSummary } from "../components/monthSummary.js";
 import { openDayDetail } from "./dayDetailView.js";
 import { heroIllustrationForHabit, wirePhotoFallback, statusRing } from "../illustrations.js";
@@ -22,6 +22,9 @@ export function renderCalendarView(container, { habitId }) {
 
   const entries = getEntriesForHabit(habitId);
   const streak = computeCurrentStreak(habit, entries);
+  const completed = Boolean(completedOn(habit));
+  const isOnBreak = habitBreakFilter(habit);
+  const firstDate = earliestRelevantDateKey(habit, entries);
 
   if (!viewMonthByHabit.has(habitId)) {
     const t = todayParts();
@@ -56,6 +59,7 @@ export function renderCalendarView(container, { habitId }) {
           <div class="habit-hero-badges">
             <span class="habit-hero-badge">${meta}</span>
             ${streak > 0 ? `<span class="habit-hero-badge">🔥 ${streak} дн. подряд</span>` : ""}
+            ${completed && !habit.deletedAt ? `<span class="habit-hero-badge">Завершена</span>` : ""}
             ${habit.deletedAt ? `<span class="habit-hero-badge">Удалена — доступна только для просмотра</span>` : ""}
           </div>
         </div>
@@ -74,7 +78,11 @@ export function renderCalendarView(container, { habitId }) {
       </div>
 
       <div class="day-pill-list" id="day-pill-list" data-habit-id="${habitId}">
-        ${days.map((cell) => dayPillHtml(habit, entries, cell)).join("")}
+        ${days.map((cell) => {
+          const locked = cell.isFuture || cell.isTooOld || cell.dateKey < firstDate ||
+            habit.deletedAt || completed || isOnBreak(cell.dateKey);
+          return dayPillHtml(habit, entries, cell, locked);
+        }).join("")}
       </div>
       <p class="calendar-swipe-hint">Свайп или стрелки — соседний месяц</p>
 
@@ -97,18 +105,9 @@ export function renderCalendarView(container, { habitId }) {
   }
 }
 
-function dayPillHtml(habit, entries, cell) {
+function dayPillHtml(habit, entries, cell, locked) {
   const value = entries[cell.dateKey];
   const done = isDayComplete(habit, value);
-  // A day before the habit existed (earliestRelevantDateKey() — its
-  // createdAt, or an earlier backfilled entry, see dateUtils.js) is locked
-  // just like a too-old or future day: there's nothing to show or edit, and
-  // it must render as "unavailable" (see the `ringState` comment below),
-  // never as a plain unchecked/"not done" day — the user couldn't possibly
-  // have logged a habit that didn't exist yet. A soft-deleted habit
-  // (state/habits.js's deleteHabit()) locks EVERY day, past or present —
-  // this whole screen is read-only history once a habit has been removed.
-  const locked = cell.isFuture || cell.isTooOld || cell.dateKey < earliestRelevantDateKey(habit, entries) || !!habit.deletedAt;
   const classes = ["day-pill"];
   if (cell.isToday) classes.push("is-today");
   if (locked) classes.push("is-locked");

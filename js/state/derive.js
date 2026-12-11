@@ -27,7 +27,7 @@ export function getEntriesByHabit(habits) {
  * same numbers the UI is about to show.
  */
 export function getAppStats() {
-  const habits = getHabits({ includeDeleted: true });
+  const habits = getHabits({ includeDeleted: true, includeCompleted: true });
   const entriesByHabit = getEntriesByHabit(habits);
   const { firstAscentStart } = loadState().meta;
   const stats = computeAppStats(habits, entriesByHabit, firstAscentStart);

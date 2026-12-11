@@ -1,4 +1,4 @@
-import { allKeysInMonth, habitDayFilter } from "../logic/dateUtils.js";
+import { allKeysInMonth, completedOn, habitDayFilter } from "../logic/dateUtils.js";
 import { isDayComplete, getNumericTotal } from "../logic/completion.js";
 import { todayAvatarIcon } from "../illustrations.js";
 
@@ -38,7 +38,7 @@ export function renderMonthSummary(habit, entries, year, month) {
       <h3>Итог месяца</h3>
       <div class="summary-row">
         <span>${escapeHtml(habit.name)}</span>
-        <span class="summary-value">${valueText ?? "—"}</span>
+        <span class="summary-value">${escapeHtml(valueText ?? "—")}</span>
       </div>
     </div>`;
 }
@@ -67,8 +67,8 @@ export function renderAllHabitsMonthSummary(perHabit, year, month) {
       return `
         <li class="month-habits-summary-row">
           ${todayAvatarIcon(habit)}
-          <span class="month-habits-summary-name">${escapeHtml(habit.name)}${habit.deletedAt ? " (удалена)" : ""}</span>
-          <span class="month-habits-summary-value">${valueText}</span>
+          <span class="month-habits-summary-name">${escapeHtml(habit.name)}${habit.deletedAt ? " (удалена)" : completedOn(habit) ? " (завершена)" : ""}</span>
+          <span class="month-habits-summary-value">${escapeHtml(valueText)}</span>
         </li>`;
     })
     .filter(Boolean)

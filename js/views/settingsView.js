@@ -6,7 +6,7 @@ import { startOnboarding } from "../components/onboarding.js";
 import { UNITS, UNIT_ICONS } from "../logic/units.js";
 import { gearIllustration, iconTheme, iconUnit, iconBell, iconDownload, iconUpload, iconTrash, iconInfo, iconChevronDown, iconHelp, todayAvatarIcon } from "../illustrations.js";
 
-const APP_VERSION = "2.0";
+const APP_VERSION = "2.1";
 
 function updateSettings(patch) {
   const state = loadState();
@@ -20,7 +20,7 @@ export function renderSettingsView(container) {
   // sets deletedAt, the entries/habit object itself are untouched, so
   // there's always a real record to show here for as long as the habit
   // isn't permanently removed via deleteHabitPermanently() below.
-  const deletedHabits = getHabits({ includeDeleted: true })
+  const deletedHabits = getHabits({ includeDeleted: true, includeCompleted: true })
     .filter((h) => h.deletedAt)
     .sort((a, b) => (a.deletedAt < b.deletedAt ? 1 : -1));
 

@@ -1,10 +1,12 @@
 import { loadState, saveState, generateId } from "./storage.js";
 
-import { dateKeyFromDate, todayKey } from "../logic/dateUtils.js";
+import { completedOn, completionBreaks, dateKeyFromDate, todayKey } from "../logic/dateUtils.js";
 
-export function getHabits({ includeArchived = false, includeDeleted = false } = {}) {
+export function getHabits({ includeArchived = false, includeDeleted = false, includeCompleted = false } = {}) {
   const state = loadState();
-  return state.habits.filter((h) => (includeArchived || !h.archived) && (includeDeleted || !h.deletedAt));
+  return state.habits.filter((h) =>
+    (includeArchived || !h.archived) && (includeDeleted || !h.deletedAt) &&
+    (includeCompleted || !completedOn(h)));
 }
 
 export function getHabit(id) {
@@ -61,6 +63,35 @@ export function updateHabit(id, patch) {
   Object.assign(habit, patch);
   saveState(state);
   return habit;
+}
+
+export function completeHabit(id) {
+  return changeCompletion(id, false);
+}
+
+export function resumeHabit(id) {
+  return changeCompletion(id, true);
+}
+
+function changeCompletion(id, resume) {
+  const state = loadState();
+  const index = state.habits.findIndex((habit) => habit.id === id);
+  const habit = state.habits[index];
+  if (!habit || habit.deletedAt || habit.archived || Boolean(completedOn(habit)) !== resume) return false;
+
+  const day = todayKey();
+  const breaks = [...completionBreaks(habit)];
+  const last = breaks.at(-1);
+  // A device clock set back must not create overlapping periods.
+  if (last && day < (last.resumedOn ?? last.completedOn)) return false;
+  if (resume) {
+    breaks[breaks.length - 1] = { ...last, resumedOn: day };
+  } else {
+    breaks.push({ completedOn: day, resumedOn: null });
+  }
+  const habits = state.habits.slice();
+  habits[index] = { ...habit, completionBreaks: breaks };
+  return saveState({ ...state, habits }, { requirePersistence: true });
 }
 
 export function archiveHabit(id) {

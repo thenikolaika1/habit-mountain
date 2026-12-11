@@ -81,6 +81,7 @@ const dayWords = { one: "день", few: "дня", many: "дней" };
 
 function monthSubtitle(current, monthStats) {
   if (!current) return "Архив — только просмотр";
+  if (monthStats.ascentDaysCount === 0) return "Нет дней для восхождения";
   if (!monthStats.shortened) return "1-го числа обновляется";
   const remaining = monthStats.remainingDays;
   if (remaining === 0) return "Вершина покорена!";
@@ -158,7 +159,7 @@ function renderFreshMountainView(container, stats, tKey, vm, viewedData) {
 
       <h3 class="section-heading">Сегодня</h3>
       <div id="today-section">
-        ${stats.activeHabits.length === 0 ? emptyTodayHtml() : todayListHtml(stats, tKey)}
+        ${stats.activeHabits.length === 0 ? emptyTodayHtml(stats.historyHabits.length > 0) : todayListHtml(stats, tKey)}
       </div>
     </section>
   `;
@@ -210,7 +211,7 @@ function patchMountainView(container, stats, tKey, vm, viewedData) {
   container.querySelector("#progress-habits-summary-section").innerHTML = renderAllHabitsMonthSummary(stats.historyPerHabit, vm.year, vm.month);
 
   const todaySection = container.querySelector("#today-section");
-  todaySection.innerHTML = stats.activeHabits.length === 0 ? emptyTodayHtml() : todayListHtml(stats, tKey);
+  todaySection.innerHTML = stats.activeHabits.length === 0 ? emptyTodayHtml(stats.historyHabits.length > 0) : todayListHtml(stats, tKey);
   wireTodayList(container, stats, tKey);
 }
 
@@ -256,7 +257,7 @@ function progressCellHtml(cell, dayResultByKey) {
   const classes = ["calendar-day"];
   if (cell.isToday) classes.push("is-today");
   if (result && result.counted) classes.push("is-done");
-  if (cell.isFuture) classes.push("is-future");
+  if (cell.isFuture || result?.neutral) classes.push("is-future");
   if (cell.dateKey === selectedDateKey) classes.push("is-selected");
 
   // Mini progress ring: only for a past-or-current day with something
@@ -291,11 +292,13 @@ function wireProgressCalendar(container, stats) {
   });
 }
 
-function emptyTodayHtml() {
+function emptyTodayHtml(hasHistory) {
   return `
     <div class="empty-state card">
       <span class="empty-emoji">🏔️</span>
-      <p>Пока нет привычек. Добавьте первую на вкладке «Привычки», чтобы начать восхождение.</p>
+      <p>${hasHistory
+        ? "Сегодня нет активных привычек. Управляйте ими на вкладке «Привычки»."
+        : "Пока нет привычек. Добавьте первую на вкладке «Привычки», чтобы начать восхождение."}</p>
     </div>`;
 }
 

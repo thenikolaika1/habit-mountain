@@ -5,7 +5,7 @@
 import { addDaysToKey, dateKeyFromDate, EDITABLE_WINDOW_DAYS, todayKey } from "../logic/dateUtils.js";
 
 const STORAGE_KEY = "habit-mountain:v1";
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 
 const DEFAULT_ICONS = ["⭐", "🌱", "💧", "📚", "🏃", "🧘", "🎯", "☀️"];
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
@@ -63,6 +63,21 @@ function recoverFirstAscentStart(habits, entries) {
 // whatever's already in localStorage — an imported file is just as
 // untrusted as raw localStorage content (hand-edited, from an older
 // version, or genuinely corrupt), so it must never be trusted verbatim.
+function migrateCompletionBreaks(value) {
+  if (!Array.isArray(value)) return [];
+  const breaks = [];
+  for (const period of value) {
+    if (!period || typeof period.completedOn !== "string" || !DATE_KEY.test(period.completedOn)) continue;
+    const { completedOn, resumedOn } = period;
+    if (resumedOn !== null &&
+        (typeof resumedOn !== "string" || !DATE_KEY.test(resumedOn) || resumedOn < completedOn)) continue;
+    const previous = breaks.at(-1);
+    if (previous && (previous.resumedOn === null || completedOn < previous.resumedOn)) continue;
+    breaks.push({ completedOn, resumedOn });
+  }
+  return breaks;
+}
+
 export function migrate(raw) {
   // Manual, defensive migration — every field is individually type-checked
   // so older data (missing fields this version added) still loads cleanly
@@ -72,6 +87,7 @@ export function migrate(raw) {
   if (Array.isArray(raw.habits)) {
     state.habits = raw.habits.map((h, i) => ({
       ...h,
+      ...(h.completionBreaks !== undefined && { completionBreaks: migrateCompletionBreaks(h.completionBreaks) }),
       icon: typeof h.icon === "string" && h.icon ? h.icon : DEFAULT_ICONS[i % DEFAULT_ICONS.length],
     }));
   }
@@ -142,17 +158,21 @@ export function loadState() {
   return cachedState;
 }
 
-export function saveState(state) {
+export function saveState(state, { requirePersistence = false } = {}) {
+  const persisted = persistState(state);
+  if (!persisted && requirePersistence) return false;
   cachedState = state;
-  persistState(state);
   notifySubscribers();
+  return persisted;
 }
 
 function persistState(state) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    return true;
   } catch (err) {
     console.warn("Habit Mountain: failed to save state (quota exceeded?).", err);
+    return false;
   }
 }
 
@@ -169,6 +189,16 @@ function notifySubscribers() {
       console.error("Habit Mountain: subscriber failed", err);
     }
   }
+}
+
+// Other tabs on the same origin can save while this page stays open.
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (event) => {
+    if (event.storageArea !== localStorage || (event.key !== STORAGE_KEY && event.key !== null)) return;
+    cachedState = null;
+    loadState();
+    notifySubscribers();
+  });
 }
 
 export function generateId(prefix) {

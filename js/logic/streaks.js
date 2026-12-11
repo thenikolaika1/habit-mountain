@@ -1,4 +1,5 @@
-import { addDaysToKey, todayKey, earliestRelevantDateKey, habitDayFilter } from "./dateUtils.js";
+import { addDaysToKey, completedOn, completionBreaks, todayKey, habitDayFilter } from "./dateUtils.js";
+import { computeHabitStats } from "./points.js";
 import { isDayComplete } from "./completion.js";
 
 /**
@@ -7,10 +8,12 @@ import { isDayComplete } from "./completion.js";
  * yesterday (so it doesn't flicker to 0 before the user logs today).
  */
 export function computeCurrentStreak(habit, entries) {
+  if (completedOn(habit)) return 0;
+  const resumedOn = completionBreaks(habit).at(-1)?.resumedOn;
   const tKey = todayKey();
   let cursor = isDayComplete(habit, entries[tKey]) ? tKey : addDaysToKey(tKey, -1);
   let streak = 0;
-  while (isDayComplete(habit, entries[cursor])) {
+  while ((!resumedOn || cursor >= resumedOn) && isDayComplete(habit, entries[cursor])) {
     streak++;
     cursor = addDaysToKey(cursor, -1);
   }
@@ -22,24 +25,7 @@ export function computeCurrentStreak(habit, entries) {
  * creation date through today.
  */
 export function computeBestStreak(habit, entries) {
-  const startKey = earliestRelevantDateKey(habit, entries);
-  const endKey = todayKey();
-  let running = 0;
-  let best = 0;
-  let cursor = startKey;
-  // Guard against pathological/corrupt data (createdAt in the future, etc).
-  let safety = 0;
-  while (cursor <= endKey && safety < 20000) {
-    if (isDayComplete(habit, entries[cursor])) {
-      running++;
-      if (running > best) best = running;
-    } else {
-      running = 0;
-    }
-    cursor = addDaysToKey(cursor, 1);
-    safety++;
-  }
-  return best;
+  return computeHabitStats(habit, entries).bestStreak;
 }
 
 /**

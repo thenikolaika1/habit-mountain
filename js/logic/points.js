@@ -1,4 +1,4 @@
-import { addDaysToKey, todayKey, earliestRelevantDateKey } from "./dateUtils.js";
+import { addDaysToKey, todayKey, earliestRelevantDateKey, completionBreaks } from "./dateUtils.js";
 import { isDayComplete } from "./completion.js";
 
 // Exported for mountainView.js's month-history header stats — a simple
@@ -28,10 +28,21 @@ export function computeHabitStats(habit, entries) {
   let crossed7 = false;
   let crossed30 = false;
 
+  const breaks = completionBreaks(habit);
+  const resumedOn = new Set(breaks.filter((period) => period.resumedOn !== null).map((period) => period.resumedOn));
+  const sameDayRestarts = new Set(breaks.filter((period) => period.completedOn === period.resumedOn).map((period) => period.resumedOn));
+
   let cursor = startKey;
   let safety = 0;
   while (cursor <= endKey && safety < 20000) {
-    if (isDayComplete(habit, entries[cursor])) {
+    const done = isDayComplete(habit, entries[cursor]);
+    const resetBefore = resumedOn.has(cursor) && !sameDayRestarts.has(cursor);
+    if (!done || resetBefore) {
+      running = 0;
+      crossed7 = false;
+      crossed30 = false;
+    }
+    if (done) {
       completedDays++;
       running++;
       if (running > best) best = running;
@@ -43,8 +54,11 @@ export function computeHabitStats(habit, entries) {
         bonus += BONUS_AT_30;
         crossed30 = true;
       }
-    } else {
-      running = 0;
+    }
+    // A same-day restart can use the existing mark. Keep any bonus it
+    // already earned in the previous streak, and count base points once.
+    if (sameDayRestarts.has(cursor)) {
+      running = done ? 1 : 0;
       crossed7 = false;
       crossed30 = false;
     }

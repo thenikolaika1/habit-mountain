@@ -1,7 +1,7 @@
 import { computeHabitStats } from "./points.js";
 import { computeCurrentStreak, computeOverallCurrentStreak } from "./streaks.js";
 import { isDayComplete } from "./completion.js";
-import { daysInMonth, formatDateKey, todayParts, habitDayFilter } from "./dateUtils.js";
+import { daysInMonth, formatDateKey, todayParts, completedOn, habitBreakFilter, habitDayFilter } from "./dateUtils.js";
 
 /**
  * Walks every day of a calendar month once, returning per-day results:
@@ -26,6 +26,7 @@ export function computeMonthDayResults(year, month, habits, entriesByHabit) {
   // its own small scan of that habit's entries.
   const acceptsDay = new Map(habits.map((h) => [h.id, habitDayFilter(h, entriesByHabit[h.id] || {})]));
 
+  const breakFilters = habits.map(habitBreakFilter);
   const days = [];
   for (let day = 1; day <= total; day++) {
     const dateKey = formatDateKey(year, month, day);
@@ -40,6 +41,7 @@ export function computeMonthDayResults(year, month, habits, entriesByHabit) {
       day,
       dateKey,
       completedCount,
+      neutral: eligibleHabits.length === 0 && breakFilters.some((isOnBreak) => isOnBreak(dateKey)),
       // How many habits actually existed on this day -- NOT the same as
       // habits.length once a habit has been added mid-month. Callers that
       // turn completedCount into a percentage (e.g. mountainView.js's
@@ -60,13 +62,15 @@ export function computeMonthDayResults(year, month, habits, entriesByHabit) {
 
 function getAscentDays(days, firstAscentStart) {
   const startIndex = days.findIndex((day) => day.dateKey === firstAscentStart);
-  return startIndex > 0 ? days.slice(startIndex) : days;
+  const ascentDays = startIndex > 0 ? days.slice(startIndex) : days;
+  return ascentDays.some((day) => day.neutral) ? ascentDays.filter((day) => !day.neutral) : ascentDays;
 }
 
 function mountainTotals(days, ascentDays) {
   const earned = ascentDays.filter((day) => day.counted).length;
   return {
-    progress: earned / ascentDays.length,
+    progress: ascentDays.length ? earned / ascentDays.length : 0,
+    ascentDaysCount: ascentDays.length,
     remainingDays: ascentDays.length - earned,
     shortened: ascentDays !== days,
   };
@@ -113,7 +117,9 @@ export function computeMonthStats(year, month, habits, entriesByHabit, firstAsce
   }
 
   const ascentDays = getAscentDays(days, firstAscentStart);
-  const startDays = ascentDays.slice(0, 3);
+  const startIndex = days.findIndex((day) => day.dateKey === firstAscentStart);
+  const firstDay = Math.max(startIndex, 0);
+  const startDays = days.slice(firstDay, firstDay + 3).filter((day) => !day.neutral);
   const mountain = mountainTotals(days, ascentDays);
 
   return { days, countedDays, totalMarks, bestCountedStreak, bestAnyStreak, startDays, ...mountain };
@@ -127,7 +133,7 @@ export function computeMonthStats(year, month, habits, entriesByHabit, firstAsce
  */
 export function computeAppStats(habits, entriesByHabit, firstAscentStart) {
   // Active lists hide deleted habits; historical totals include their saved work.
-  const activeHabits = habits.filter((h) => !h.archived && !h.deletedAt);
+  const activeHabits = habits.filter((h) => !h.archived && !h.deletedAt && !completedOn(h));
 
   const historyHabits = habits.filter((h) => !h.archived);
   const historyPerHabit = historyHabits.map((habit) => {
@@ -141,7 +147,7 @@ export function computeAppStats(habits, entriesByHabit, firstAscentStart) {
     };
   });
 
-  const perHabit = historyPerHabit.filter(({ habit }) => !habit.deletedAt);
+  const perHabit = historyPerHabit.filter(({ habit }) => !habit.deletedAt && !completedOn(habit));
   const totalPoints = historyPerHabit.reduce((sum, p) => sum + p.totalPoints, 0);
   const totalCompletedDays = historyPerHabit.reduce((sum, p) => sum + p.completedDays, 0);
   const bestStreakOverall = historyPerHabit.reduce((max, p) => Math.max(max, p.bestStreak), 0);

@@ -139,13 +139,31 @@ export function earliestRelevantDateKey(habit, entries) {
   return earliestEntryKey < createdKey ? earliestEntryKey : createdKey;
 }
 
+export function completionBreaks(habit) {
+  return habit.completionBreaks ?? [];
+}
+
+export function completedOn(habit) {
+  const last = completionBreaks(habit).at(-1);
+  return last && last.resumedOn === null ? last.completedOn : null;
+}
+
+/** Completion day and resumption day are both part of the habit history. */
+export function habitBreakFilter(habit) {
+  const breaks = completionBreaks(habit);
+  return (key) => breaks.some(({ completedOn, resumedOn }) =>
+    completedOn < key && (resumedOn === null || key < resumedOn));
+}
+
 /** Calendar dates during which the habit contributes to the daily goal. */
 export function habitDayFilter(habit, entries) {
   const first = earliestRelevantDateKey(habit, entries);
   const last = habit.deletedAt ? dateKeyFromDate(new Date(habit.deletedAt)) : null;
   const pauses = Array.isArray(habit.deletionGaps) ? habit.deletionGaps : [];
+  const isOnBreak = habitBreakFilter(habit);
   return (key) => key >= first && (!last || key <= last) &&
-    (entries[key] !== undefined || !pauses.some((gap) => gap && gap.after < key && key < gap.before));
+    (entries[key] !== undefined ||
+      (!isOnBreak(key) && !pauses.some((gap) => gap && gap.after < key && key < gap.before)));
 }
 
 /** All dateKeys within a given month, in order. */

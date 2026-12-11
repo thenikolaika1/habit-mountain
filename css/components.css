@@ -866,6 +866,7 @@
  * itself is never torn down between toasts. */
 .app-toast {
   position: fixed;
+  pointer-events: none;
   left: 50%;
   bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + 16px);
   background: var(--color-accent-dark);
@@ -1418,4 +1419,50 @@
 
 .settings-toggle.is-on .settings-toggle-knob {
   transform: translateX(20px);
+}
+
+.completed-habits {
+  margin-top: 16px;
+  padding: 0 14px;
+}
+
+.completed-habits summary {
+  padding: 13px 0;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.completed-habits-count {
+  margin-inline-start: 4px;
+  color: var(--color-text-muted);
+}
+
+.completed-habits-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.completed-habit-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid var(--color-border);
+  padding: 10px 0;
+}
+
+.completed-habit-link {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.completed-habit-row .btn {
+  min-height: 44px;
+  flex-shrink: 0;
 }

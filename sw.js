@@ -1,4 +1,4 @@
-const CACHE_NAME = "habit-mountain-v51";
+const CACHE_NAME = "habit-mountain-v52";
 
 const APP_SHELL = [
   "./",
