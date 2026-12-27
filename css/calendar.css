@@ -19,12 +19,12 @@
   position: absolute;
   top: calc(var(--space-3) + env(safe-area-inset-top));
   left: var(--space-3);
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   border: none;
-  background: rgba(255, 255, 255, 0.88);
-  color: var(--color-ink);
+  background: var(--color-photo-paper);
+  color: var(--color-photo-ink);
   font-size: 20px;
   font-weight: 700;
   display: flex;
@@ -38,7 +38,7 @@
   position: absolute;
   inset: auto 0 0 0;
   padding: var(--space-6) var(--space-4) var(--space-3);
-  background: linear-gradient(to top, rgba(12, 23, 16, 0.78), rgba(12, 23, 16, 0));
+  background: linear-gradient(to top, rgba(12, 23, 16, 0.9), rgba(12, 23, 16, 0.78) calc(100% - var(--space-6)), transparent);
 }
 
 .habit-hero-title {
@@ -66,11 +66,11 @@
   align-items: center;
   padding: 5px 12px;
   border-radius: var(--radius-round);
-  background: rgba(255, 255, 255, 0.22);
+  background: rgba(12, 23, 16, 0.85);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   color: #ffffff;
-  font-size: 12px;
+  font-size: 0.8125rem;
   font-weight: 700;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
 }
@@ -128,7 +128,7 @@
 }
 
 .day-pill-weekday {
-  font-size: 10px;
+  font-size: 0.75rem;
   font-weight: 700;
   text-transform: uppercase;
   color: var(--color-text-muted);
@@ -138,7 +138,7 @@
 .day-pill-body {
   flex: 1;
   min-width: 0;
-  font-size: 13px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--color-text-muted);
 }
@@ -148,19 +148,25 @@
 }
 
 .day-pill.is-today {
-  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-dark));
+  background: var(--color-action);
   border-color: transparent;
 }
 
 .day-pill.is-today .day-pill-daynum,
 .day-pill.is-today .day-pill-weekday,
 .day-pill.is-today .day-pill-body {
-  color: var(--color-accent-contrast);
+  color: var(--color-action-contrast);
 }
 
 .day-pill.is-locked {
-  opacity: 0.62;
+  background: var(--color-surface-alt);
+  /* Read-only is shown through the quieter surface, not faded text. */
+  opacity: 1;
 }
+
+/* Keep current-day foreground and surface paired even for completed or
+ * paused habits (disabled today is a real, read-only state). */
+.day-pill.is-today.is-locked { background: var(--color-action); }
 
 /* A locked (non-editable) day that was actually completed still has real
  * status to show — don't wash it out to the same "nothing here" opacity
@@ -190,15 +196,16 @@
 }
 
 .calendar-nav-btn {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
   border-radius: 50%;
   border: none;
   background: var(--color-surface);
   box-shadow: var(--shadow-sm);
   font-size: 18px;
   font-weight: 700;
-  color: var(--color-accent-dark);
+  color: var(--color-accent-text);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -223,9 +230,9 @@
 
 .calendar-weekdays span {
   text-align: center;
-  font-size: 11px;
+  font-size: 0.75rem;
   font-weight: 700;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   text-transform: uppercase;
 }
 
@@ -233,12 +240,12 @@
  * distinct-but-related shade, not an unrelated color, so weekends read
  * differently from weekdays without breaking the accent theme. */
 .calendar-weekdays span.is-weekend {
-  color: var(--color-accent-dark);
+  color: var(--color-accent-text);
 }
 
 .calendar-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 4px;
   touch-action: pan-y;
   user-select: none;
@@ -304,53 +311,63 @@
  * var(--color-accent) + var(--color-accent-contrast) text), for one
  * consistent accent color across the app instead of a paler ad-hoc tint. */
 .calendar-day.is-today {
-  background: var(--color-accent);
-  color: var(--color-accent-contrast);
+  background: var(--color-action);
+  color: var(--color-action-contrast);
   box-shadow: var(--shadow-sm);
 }
 
 /* Selected (tapped) day — a clearly different treatment than "today":
  * a solid accent-dark ring plus a pale neutral fill, not a green tint. */
 .calendar-day.is-selected {
-  box-shadow: inset 0 0 0 2px var(--color-accent-dark), var(--shadow-md);
+  box-shadow: inset 0 0 0 2px var(--color-focus), var(--shadow-sm);
   background: var(--color-surface-alt);
 }
 
 /* Selected AND today at once: keep today's green tint, layer the
  * selection ring on top so both states stay legible. */
 .calendar-day.is-today.is-selected {
-  box-shadow: inset 0 0 0 2px var(--color-accent-dark), var(--shadow-md);
+  background: var(--color-action);
+  color: var(--color-action-contrast);
+  box-shadow: inset 0 0 0 3px var(--color-action-contrast), 0 0 0 1px var(--color-action);
+}
+
+.calendar-day.is-done.is-selected {
+  background: var(--color-action);
+  color: var(--color-action-contrast);
+  box-shadow: inset 0 0 0 3px var(--color-action-contrast), 0 0 0 1px var(--color-action);
 }
 
 .calendar-day.is-done {
-  background: var(--color-accent);
-  color: var(--color-accent-contrast);
+  background: var(--color-action);
+  color: var(--color-action-contrast);
 }
 
 /* On a solid accent background the default green ring would vanish —
  * recolor it to the same contrast token already used for the day number. */
 .calendar-day.is-done .calendar-day-ring-track {
-  stroke: var(--color-accent-contrast);
+  stroke: var(--color-action-contrast);
   opacity: 0.3;
 }
 
 .calendar-day.is-done .calendar-day-ring-progress {
-  stroke: var(--color-accent-contrast);
+  stroke: var(--color-action-contrast);
   opacity: 0.9;
 }
 
 /* Future days (after today) — muted, visually inert. */
 .calendar-day.is-future {
-  background: var(--color-surface);
+  background: var(--color-surface-alt);
   box-shadow: none;
   color: var(--color-text-muted);
-  opacity: 0.45;
+  border: 1px dashed var(--color-border);
+  opacity: 1;
 }
 
 .calendar-day.is-locked {
   background: transparent;
   color: var(--color-text-muted);
-  opacity: 0.4;
+  box-shadow: none;
+  opacity: 1;
 }
 
 .calendar-day .day-value {
@@ -364,7 +381,7 @@
 
 .calendar-swipe-hint {
   text-align: center;
-  font-size: 11px;
+  font-size: 0.8125rem;
   color: var(--color-text-muted);
   margin-top: var(--space-2);
 }
@@ -384,7 +401,7 @@
   }
 
   .calendar-day.is-done:not(:disabled):hover {
-    background: var(--color-accent-dark);
+    background: var(--color-action-pressed);
   }
 }
 
@@ -392,4 +409,26 @@
  * matching the hover scale-up above in spirit. */
 .calendar-day:not(:disabled):active {
   transform: scale(0.94);
+}
+
+
+/* Seven equal date columns are intentionally kept at narrow widths. 44px
+ * cannot fit seven columns at 320px; every cell remains >=24px. */
+.calendar-cell { min-width: 0; }
+.calendar-day { min-height: 24px; }
+.calendar-day.is-future.is-selected, .calendar-day.is-locked.is-selected {
+  background: var(--color-surface-alt);
+  color: var(--color-text);
+}
+.habit-hero-title, .habit-note-text { overflow-wrap: anywhere; }
+.day-pill { min-height: 44px; }
+.calendar-title { text-align: center; }
+.habit-hero-back:focus-visible { outline-color: var(--color-photo-accent); outline-offset: -4px; }
+@media (prefers-reduced-motion: reduce) {
+  .calendar-day, .day-pill, .calendar-nav-btn, .habit-hero-back,
+  .calendar-day-ring-progress { transition: none; }
+  .calendar-day:not(:disabled):active,
+  .calendar-day:not(:disabled):hover,
+  .day-pill:not(:disabled):hover, .habit-hero-back:hover,
+  .calendar-nav-btn:hover { transform: none; }
 }

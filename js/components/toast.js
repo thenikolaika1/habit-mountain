@@ -14,20 +14,18 @@ export function showToast(message, { error = false } = {}) {
     toast = document.createElement("div");
     toast.id = "app-toast";
     toast.className = "app-toast";
+    toast.setAttribute("role", error ? "alert" : "status");
+    toast.setAttribute("aria-atomic", "true");
     document.body.appendChild(toast);
   }
 
   toast.setAttribute("role", error ? "alert" : "status");
   toast.textContent = message;
 
-  // Remove -> reflow -> re-add so back-to-back toasts (e.g. two achievements
-  // unlocked in quick succession) replay the pop-in transition each time,
-  // instead of silently staying in the already-visible state.
-  toast.classList.remove("is-visible");
-  void toast.offsetWidth;
-  requestAnimationFrame(() => {
-    toast.classList.add("is-visible");
-  });
+  // A repeated message retargets the visible notification rather than
+  // restarting its exit/entrance motion or forcing synchronous layout.
+  toast.setAttribute("aria-atomic", "true");
+  toast.classList.add("is-visible");
 
   clearTimeout(hideTimer);
   hideTimer = setTimeout(() => {

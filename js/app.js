@@ -1,4 +1,5 @@
 import { subscribe, loadState, subscribeStorageErrors, getStorageStatus } from "./state/storage.js";
+import { captureFocus, restoreFocus } from "./components/modal.js";
 import { renderTabBar } from "./components/tabBar.js";
 import { renderMountainView } from "./views/mountainView.js";
 import { renderHabitsView } from "./views/habitsView.js";
@@ -20,7 +21,9 @@ function parseRoute(hash) {
   const parts = clean.split("/").filter(Boolean); // e.g. ['habits', 'hb_123']
 
   if (parts[0] === "habits" && parts[1]) {
-    return { name: "habit-detail", habitId: parts[1] };
+    let habitId = parts[1];
+    try { habitId = decodeURIComponent(habitId); } catch { /* invalid hash is handled as unknown habit */ }
+    return { name: "habit-detail", habitId };
   }
   if (parts[0] === "habits") return { name: "habits" };
   if (parts[0] === "challenges") return { name: "challenges" };
@@ -29,19 +32,31 @@ function parseRoute(hash) {
   return { name: "progress" };
 }
 
-// Tracks which screen was showing last, so the fade-in transition only
-// plays on an actual tab/screen switch — not on every data-driven
-// re-render of the screen you're already looking at (subscribe(render)
-// fires on every state change, most of which don't change the route).
+// Functional navigation should not replay entrance motion on every store
+// update. Preserve keyboard focus across DOM replacement and scroll top only
+// on a real route change (the habit calendar can then scroll to today's row).
 let lastRouteKey = null;
 let viewTransitionTimer = null;
+let lastInput = "none";
+document.addEventListener("pointerdown", () => { lastInput = "pointer"; }, true);
+document.addEventListener("keydown", () => { lastInput = "keyboard"; }, true);
 
 function render() {
+  const focused = document.activeElement;
+  const focusInApp = focused && document.querySelector("#app").contains(focused);
+  const snapshot = focusInApp ? captureFocus(focused) : null;
+  const focusWasOnTab = Boolean(focused?.closest("#tabbar-container"));
   applyTheme(loadState());
 
   const hash = location.hash || "#/progress";
   const route = parseRoute(hash);
   const routeKey = route.name + (route.habitId || "");
+  const changedRoute = routeKey !== lastRouteKey;
+  const wasMounted = lastRouteKey !== null;
+  lastRouteKey = routeKey;
+  clearTimeout(viewTransitionTimer);
+  viewContainer.classList.remove("view-transition");
+  if (changedRoute) viewContainer.scrollTop = 0;
 
   tabbarContainer.innerHTML = renderTabBar(hash.startsWith("#") ? hash : `#${hash}`);
 
@@ -65,30 +80,21 @@ function render() {
       renderMountainView(viewContainer);
   }
 
-  if (routeKey !== lastRouteKey) {
-    lastRouteKey = routeKey;
-    // Restart the CSS keyframe animation (remove -> reflow -> re-add) so it
-    // reliably replays even if the class was already present from before.
-    viewContainer.classList.remove("view-transition");
-    void viewContainer.offsetWidth;
+  // A single short fade on pointer navigation only, no forced synchronous
+  // layout or stagger. An intervening state update cancels the fade instead
+  // of restarting it for freshly created children.
+  if (changedRoute && wasMounted && lastInput === "pointer" &&
+      !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     viewContainer.classList.add("view-transition");
-    // Every view's own render function replaces .view wholesale on every
-    // re-render, not just on navigation (subscribe(render) fires on any
-    // state change). If view-transition stayed on #view-container, each of
-    // those unrelated re-renders would create a brand-new .view element
-    // while the ancestor class still matches, replaying the fade every
-    // time data changes rather than only on an actual screen switch. So
-    // the class is only kept around for the duration of the animation
-    // itself, then removed — leaving it absent in the (much more common)
-    // steady state between navigations. A fixed timeout (not the first
-    // "animationend") because the entrance is now a per-child stagger
-    // (see view-fade-in in base.css) — many elements animate, each firing
-    // its own animationend at a different time, and removing the class on
-    // the first one to finish would abruptly cut off the ones still
-    // mid-stagger. 500ms comfortably covers the worst case (160ms max
-    // delay + 320ms duration = 480ms).
-    clearTimeout(viewTransitionTimer);
-    viewTransitionTimer = setTimeout(() => viewContainer.classList.remove("view-transition"), 500);
+    viewTransitionTimer = setTimeout(() => viewContainer.classList.remove("view-transition"), 200);
+  }
+
+  if (snapshot && !document.querySelector("#app").inert) {
+    if (!changedRoute || focusWasOnTab) {
+      if (!focused.isConnected) restoreFocus(snapshot, { fallback: lastInput === "keyboard" });
+    } else if (lastInput === "keyboard") {
+      restoreFocus(null, { fallback: true });
+    }
   }
 
   // Unconditional, every render pass — a no-op whenever no tour is

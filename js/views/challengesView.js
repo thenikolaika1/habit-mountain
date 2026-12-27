@@ -62,17 +62,17 @@ function challengeCardHtml(challenge, done, monthStats, activeMonthKey) {
   const pct = done ? 1 : displayProgress(challenge, monthStats);
   const diff = DIFFICULTY_META[challenge.difficulty];
   return `
-    <div class="challenge-card media-card ${done ? "is-done" : ""}" data-challenge-id="${challenge.id}" role="button" tabindex="0">
+    <button type="button" class="challenge-card media-card ${done ? "is-done" : ""}" data-challenge-id="${challenge.id}" aria-haspopup="dialog">
       ${challengeHeroForId(challenge.id, getMedalForChallenge(challenge.id, activeMonthKey))}
       <span class="media-card-badge">${challengeProgressBadge({ pct, done })}</span>
       <span class="media-card-badge media-card-badge--left challenge-difficulty-badge ${diff.className}">
         <span class="challenge-difficulty-dot"></span>${diff.label}
       </span>
-      <div class="media-card-scrim">
-        <div class="media-card-title">${challenge.title}</div>
-        <div class="media-card-meta">${challenge.description}</div>
-      </div>
-    </div>`;
+      <span class="media-card-scrim">
+        <span class="media-card-title">${challenge.title}</span>
+        <span class="media-card-meta">${challenge.description}</span>
+      </span>
+    </button>`;
 }
 
 function openChallengeDetail(challenge, done, monthStats) {

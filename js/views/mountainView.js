@@ -3,7 +3,7 @@ import { getAppStats } from "../state/derive.js";
 import { setEntry } from "../state/entries.js";
 import { POINTS_PER_DAY } from "../logic/points.js";
 import { todayKey, todayParts, monthLabel, weekdayHeader, buildMonthGrid, prevMonth, nextMonth } from "../logic/dateUtils.js";
-import { isDayComplete } from "../logic/completion.js";
+import { isDayComplete, getNumericTotal } from "../logic/completion.js";
 import { buildMountainSvg, buildProgressTrailPaths, MILESTONES } from "../mountainSvg.js";
 import { stageForProgress, computeMonthStats } from "../logic/progress.js";
 import { CHALLENGE_POOL } from "../logic/challenges.js";
@@ -127,11 +127,12 @@ function renderFreshMountainView(container, stats, tKey, vm, viewedData) {
           <h1>Прогресс</h1>
           <div class="progress-month-nav">
             <button type="button" class="progress-month-nav-btn" data-dir="prev" aria-label="Предыдущий месяц">${iconChevronLeft()}</button>
-            <span class="progress-month-nav-label" id="progress-month-label">Гора за ${monthLabel(vm.year, vm.month)}</span>
+            <span class="progress-month-nav-label" id="progress-month-label" aria-live="polite" aria-atomic="true">Гора за ${monthLabel(vm.year, vm.month)}</span>
             <button type="button" class="progress-month-nav-btn" data-dir="next" id="progress-month-next-btn" aria-label="Следующий месяц" ${atCurrent ? "disabled" : ""}>${iconChevronRight()}</button>
           </div>
           <p class="mountain-month-subtitle" id="progress-month-subtitle">${monthSubtitle(atCurrent, viewedData.monthStats)}</p>
         </div>
+        <button type="button" class="btn progress-today-jump" id="progress-today-jump" aria-controls="today-section" aria-label="Перейти к привычкам на сегодня">Сегодня</button>
       </div>
 
       <div class="stats-row">
@@ -158,8 +159,8 @@ function renderFreshMountainView(container, stats, tKey, vm, viewedData) {
 
       <div id="progress-habits-summary-section">${renderAllHabitsMonthSummary(stats.historyPerHabit, vm.year, vm.month)}</div>
 
-      <h3 class="section-heading">Сегодня</h3>
-      <div id="today-section">
+      <h2 class="section-heading" id="today-heading" tabindex="-1">Сегодня</h2>
+      <div id="today-section" role="region" aria-labelledby="today-heading">
         ${stats.activeHabits.length === 0 ? emptyTodayHtml(stats.historyHabits.length > 0) : todayListHtml(stats, tKey)}
       </div>
     </section>
@@ -172,6 +173,11 @@ function renderFreshMountainView(container, stats, tKey, vm, viewedData) {
   // the header these buttons live in is never rebuilt by patchMountainView,
   // so the listeners attached here simply persist across every later patch.
   wireMonthNav(container);
+  container.querySelector("#progress-today-jump").addEventListener("click", () => {
+    const heading = container.querySelector("#today-heading");
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView({ block: "start", behavior: "instant" });
+  });
 }
 
 function patchMountainView(container, stats, tKey, vm, viewedData) {
@@ -243,9 +249,9 @@ function progressCalendarHtml(monthStats, year, month) {
   const dayResultByKey = new Map(monthStats.days.map((d) => [d.dateKey, d]));
 
   return `
-    <h3 class="section-heading">Календарь месяца</h3>
+    <h2 class="section-heading" id="progress-calendar-heading">Календарь месяца</h2>
     <div class="calendar-weekdays">${weekdays.map((w, i) => `<span class="${i >= 5 ? "is-weekend" : ""}">${w}</span>`).join("")}</div>
-    <div class="calendar-grid" id="progress-cal-grid">
+    <div class="calendar-grid" id="progress-cal-grid" role="group" aria-labelledby="progress-calendar-heading">
       ${grid.map((cell) => progressCellHtml(cell, dayResultByKey)).join("")}
     </div>
     <p class="calendar-swipe-hint">Нажмите на день — сводка по всем привычкам</p>
@@ -270,10 +276,14 @@ function progressCellHtml(cell, dayResultByKey) {
   // was even added would render as a partial ring instead of a full one.
   const pct = !cell.isFuture && result && result.habitsCount > 0 ? result.completedCount / result.habitsCount : 0;
   const ring = pct > 0 ? dayProgressRing(pct) : "";
+  const [y, m, d] = cell.dateKey.split("-").map(Number);
+  const dateLabel = new Intl.DateTimeFormat("ru-RU", { dateStyle: "full" }).format(new Date(y, m - 1, d));
+  const statusLabel = cell.isFuture ? "Будущая дата" : result?.habitsCount > 0
+    ? `Выполнено привычек: ${result.completedCount} из ${result.habitsCount}` : "Нет запланированных привычек";
 
   return `
     <div class="calendar-cell">
-      <button type="button" class="${classes.join(" ")}" data-date-key="${cell.dateKey}">
+      <button type="button" class="${classes.join(" ")}" data-date-key="${cell.dateKey}" aria-label="${escapeHtml(dateLabel + ". " + statusLabel)}" aria-haspopup="dialog" aria-pressed="${cell.dateKey === selectedDateKey}"${cell.isToday ? ' aria-current="date"' : ""}>
         ${ring}
         <span class="calendar-day-value">${cell.day}</span>
       </button>
@@ -285,9 +295,10 @@ function wireProgressCalendar(container, stats) {
     btn.addEventListener("click", () => {
       selectedDateKey = btn.dataset.dateKey;
       container.querySelectorAll("#progress-cal-grid .calendar-day.is-selected").forEach((el) => {
-        if (el !== btn) el.classList.remove("is-selected");
+        if (el !== btn) { el.classList.remove("is-selected"); el.setAttribute("aria-pressed", "false"); }
       });
       btn.classList.add("is-selected");
+      btn.setAttribute("aria-pressed", "true");
       openDaySummary(btn.dataset.dateKey, stats.historyPerHabit);
     });
   });
@@ -360,7 +371,7 @@ function todayListHtml(stats, tKey) {
               <div class="today-item-name">${escapeHtml(habit.name)}</div>
               <div class="today-item-streak">${currentStreak > 0 ? `🔥 ${currentStreak} дн. подряд` : "Отметьте сегодня"}</div>
             </div>
-            <button type="button" class="${checkClass}" data-action="toggle">${done ? "✓" : ""}</button>
+            <button type="button" class="${checkClass}" data-action="toggle" aria-label="Отметка привычки «${escapeHtml(habit.name)}»" aria-pressed="${done}">${done ? "✓" : ""}</button>
           </li>`;
       }
       return `
@@ -370,8 +381,8 @@ function todayListHtml(stats, tKey) {
             <div class="today-item-name">${escapeHtml(habit.name)}</div>
             <div class="today-item-streak">${currentStreak > 0 ? `🔥 ${currentStreak} дн. подряд` : escapeHtml(habit.unit || "Введите число")}</div>
           </div>
-          <input class="today-item-input" type="number" min="0" inputmode="numeric" data-action="number" value="${typeof value === "number" ? value : ""}" placeholder="0" />
-          <button type="button" class="${checkClass}" data-action="toggle" aria-hidden="true">${done ? "✓" : ""}</button>
+          <input class="today-item-input" type="number" min="0" step="any" inputmode="decimal" data-action="number" value="${typeof value === "number" || Array.isArray(value) ? getNumericTotal(value) : ""}" placeholder="0" aria-label="Отметка привычки «${escapeHtml(habit.name)}»${habit.unit ? ", " + escapeHtml(habit.unit) : ""}" />
+          <span class="${checkClass}" role="img" aria-label="${done ? "Выполнено" : "Не выполнено"}">${done ? "✓" : ""}</span>
         </li>`;
     })
     .join("");
@@ -392,13 +403,19 @@ function wireTodayList(container, stats, tKey) {
     } else {
       const input = item.querySelector('[data-action="number"]');
       const commit = () => {
-        const raw = input.value.trim();
-        if (raw === "") {
-          if (!setEntry(habitId, tKey, null)) input.value = input.defaultValue;
+        // Displaying a total from stored sets must not replace their history
+        // simply because a user focused the field. change and blur may both
+        // be emitted for a single edit; remember the committed draft.
+        if (!input.isConnected || input.value === input.defaultValue) return;
+        if (input.validity.badInput || input.validity.rangeUnderflow) {
+          input.reportValidity();
           return;
         }
-        const num = Number(raw);
-        if (Number.isFinite(num) && num >= 0 && !setEntry(habitId, tKey, num)) input.value = input.defaultValue;
+        const raw = input.value.trim();
+        const num = raw === "" ? null : Number(raw);
+        if (num !== null && (!Number.isFinite(num) || num < 0)) return;
+        if (setEntry(habitId, tKey, num)) input.defaultValue = input.value;
+        else input.value = input.defaultValue;
       };
       input.addEventListener("change", commit);
       input.addEventListener("blur", commit);

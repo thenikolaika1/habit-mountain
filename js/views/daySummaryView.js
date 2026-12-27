@@ -50,7 +50,7 @@ export function openDaySummary(dateKey, perHabit) {
             <div class="today-item-name">${nameLabel}</div>
           </div>
           ${valueLabel ? `<span class="summary-value">${valueLabel}</span>` : ""}
-          <span class="today-check" aria-hidden="true">${done ? "✓" : ""}</span>
+          <span class="today-check" role="img" aria-label="${done ? "Выполнено" : "Не выполнено"}">${done ? "✓" : ""}</span>
         </li>`;
     })
     .join("");

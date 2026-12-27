@@ -47,8 +47,8 @@ export function openDayDetail(habit, dateKey, currentValue) {
 function booleanBodyHtml(currentValue) {
   const done = currentValue === true;
   return `
-    <button type="button" class="check-toggle ${done ? "is-done" : ""}" id="day-toggle">
-      <span class="check-mark">${done ? "✅" : "⬜️"}</span>
+    <button type="button" class="check-toggle ${done ? "is-done" : ""}" id="day-toggle" aria-pressed="${done}">
+      <span class="check-mark" aria-hidden="true">${done ? "✅" : "⬜️"}</span>
       <span>${done ? "Выполнено" : "Отметить выполненным"}</span>
     </button>`;
 }
@@ -65,6 +65,7 @@ function wireBooleanDayDetail(sheet, close, habit, dateKey, currentValue) {
   toggle.addEventListener("click", () => {
     done = !done;
     toggle.classList.toggle("is-done", done);
+    toggle.setAttribute("aria-pressed", String(done));
     toggle.querySelector(".check-mark").textContent = done ? "✅" : "⬜️";
     toggle.querySelector("span:last-child").textContent = done ? "Выполнено" : "Отметить выполненным";
   });
@@ -83,14 +84,14 @@ function numericBodyHtml(habit, currentValue) {
   const singleValue = typeof currentValue === "number" ? currentValue : 0;
 
   return `
-    <div class="segmented" id="numeric-mode">
-      <button type="button" data-value="single" class="${initialMode === "single" ? "is-active" : ""}">Одно число</button>
-      <button type="button" data-value="sets" class="${initialMode === "sets" ? "is-active" : ""}">По подходам</button>
+    <div class="segmented" id="numeric-mode" role="group" aria-label="Способ записи значения">
+      <button type="button" data-value="single" class="${initialMode === "single" ? "is-active" : ""}" aria-pressed="${initialMode === "single"}">Одно число</button>
+      <button type="button" data-value="sets" class="${initialMode === "sets" ? "is-active" : ""}" aria-pressed="${initialMode === "sets"}">По подходам</button>
     </div>
 
     <div class="stepper" id="single-mode-body" style="display:${initialMode === "single" ? "flex" : "none"}">
       <button type="button" id="day-dec" aria-label="Меньше">−</button>
-      <input type="number" min="0" inputmode="numeric" id="day-number" value="${singleValue}" />
+      <input type="number" min="0" step="any" inputmode="decimal" id="day-number" value="${singleValue}" aria-label="Значение за день${habit.unit ? ", " + escapeHtml(habit.unit) : ""}" />
       <button type="button" id="day-inc" aria-label="Больше">+</button>
     </div>
 
@@ -99,7 +100,7 @@ function numericBodyHtml(habit, currentValue) {
       <button type="button" class="btn btn-block" id="add-set">+ Добавить подход</button>
       <div class="sets-total-row">
         <span>Итого за день</span>
-        <span class="summary-value" id="sets-total-value">0</span>
+        <span class="summary-value" id="sets-total-value" aria-live="polite" aria-atomic="true">0</span>
       </div>
     </div>
 
@@ -110,6 +111,9 @@ function wireNumericDayDetail(sheet, close, habit, dateKey, currentValue) {
   const singleValue = typeof currentValue === "number" ? currentValue : 0;
   let mode = Array.isArray(currentValue) ? "sets" : "single";
   let sets = Array.isArray(currentValue) ? currentValue.slice() : singleValue > 0 ? [singleValue] : [];
+  // Preserve individual sets if a user merely inspects the total, but
+  // reflect any later edit to the single-number draft upon returning.
+  let singleProjection = mode === "sets" ? getNumericTotal(sets) : singleValue;
   const unitSuffix = habit.unit ? ` ${habit.unit}` : "";
 
   const modeButtons = [...sheet.querySelectorAll("#numeric-mode button")];
@@ -120,7 +124,11 @@ function wireNumericDayDetail(sheet, close, habit, dateKey, currentValue) {
   const setsTotalEl = sheet.querySelector("#sets-total-value");
 
   function applyMode() {
-    modeButtons.forEach((b) => b.classList.toggle("is-active", b.dataset.value === mode));
+    modeButtons.forEach((b) => {
+      const selected = b.dataset.value === mode;
+      b.classList.toggle("is-active", selected);
+      b.setAttribute("aria-pressed", String(selected));
+    });
     singleBody.style.display = mode === "single" ? "flex" : "none";
     setsBody.style.display = mode === "sets" ? "block" : "none";
   }
@@ -130,8 +138,8 @@ function wireNumericDayDetail(sheet, close, habit, dateKey, currentValue) {
       .map(
         (val, i) => `
         <div class="set-row">
-          <span class="set-row-label">Подход ${i + 1}</span>
-          <input type="number" min="0" inputmode="numeric" class="set-row-input" data-index="${i}" value="${val}" />
+          <label class="set-row-label" for="set-value-${i}">Подход ${i + 1}</label>
+          <input type="number" min="0" step="any" inputmode="decimal" id="set-value-${i}" class="set-row-input" data-index="${i}" value="${val}" />
           <button type="button" class="set-row-remove" data-index="${i}" aria-label="Удалить подход ${i + 1}">✕</button>
         </div>`
       )
@@ -141,7 +149,7 @@ function wireNumericDayDetail(sheet, close, habit, dateKey, currentValue) {
       el.addEventListener("input", () => {
         const i = Number(el.dataset.index);
         const n = Number(el.value);
-        sets[i] = Number.isNaN(n) || n < 0 ? 0 : n;
+        sets[i] = !Number.isFinite(n) || n < 0 ? 0 : n;
         setsTotalEl.textContent = `${getNumericTotal(sets)}${unitSuffix}`;
       });
     });
@@ -157,13 +165,16 @@ function wireNumericDayDetail(sheet, close, habit, dateKey, currentValue) {
   modeButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
       const target = btn.dataset.value;
-      // Carry the value across when switching modes, rather than losing it.
-      if (target === "sets" && sets.length === 0) {
-        const seed = Number(input.value);
-        if (!Number.isNaN(seed) && seed > 0) sets = [seed];
-      } else if (target === "single") {
-        const total = getNumericTotal(sets);
-        if (total > 0) input.value = total;
+      if (target === mode) return;
+      if (target === "sets") {
+        const total = Number(input.value);
+        if (input.validity.badInput || !Number.isFinite(total) || total < 0) { input.reportValidity(); return; }
+        if (total !== singleProjection) sets = total > 0 ? [total] : [];
+      } else {
+        const invalid = [...setsList.querySelectorAll(".set-row-input")].find(el => !el.validity.valid);
+        if (invalid) { invalid.reportValidity(); return; }
+        singleProjection = getNumericTotal(sets);
+        input.value = singleProjection;
       }
       mode = target;
       applyMode();
@@ -195,8 +206,11 @@ function wireNumericDayDetail(sheet, close, habit, dateKey, currentValue) {
     if (!sameDayDraft(habit, dateKey, currentValue)) return;
     if (mode === "single") {
       const num = Number(input.value);
-      if (!setEntry(habit.id, dateKey, !Number.isFinite(num) || num < 0 ? null : num)) return;
+      if (input.validity.badInput || !Number.isFinite(num) || num < 0) { input.reportValidity(); return; }
+      if (!setEntry(habit.id, dateKey, num)) return;
     } else {
+      const invalid = [...setsList.querySelectorAll(".set-row-input")].find(el => !el.validity.valid);
+      if (invalid) { invalid.reportValidity(); return; }
       const cleaned = sets.filter((n) => typeof n === "number" && Number.isFinite(n) && n >= 0);
       if (!setEntry(habit.id, dateKey, cleaned)) return;
     }

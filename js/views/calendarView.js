@@ -32,6 +32,8 @@ export function renderCalendarView(container, { habitId }) {
     viewMonthByHabit.set(habitId, { year: t.year, month: t.month });
   }
   const current = viewMonthByHabit.get(habitId);
+  const today = todayParts();
+  const atCurrent = current.year === today.year && current.month === today.month;
 
   // A fresh navigation into this habit's screen (from the habits list, or
   // from a different habit's screen) vs. an in-place re-render of the
@@ -74,9 +76,10 @@ export function renderCalendarView(container, { habitId }) {
 
       <div class="calendar-header">
         <button type="button" class="calendar-nav-btn" id="cal-prev" aria-label="Предыдущий месяц">‹</button>
-        <span class="calendar-title">${monthLabel(current.year, current.month)}</span>
+        <h2 class="calendar-title" tabindex="-1" aria-live="polite" aria-atomic="true">${monthLabel(current.year, current.month)}</h2>
         <button type="button" class="calendar-nav-btn" id="cal-next" aria-label="Следующий месяц">›</button>
       </div>
+      ${atCurrent ? "" : `<button type="button" class="btn calendar-current-month-btn" id="cal-current">Текущий месяц</button>`}
 
       <div class="day-pill-list" id="day-pill-list" data-habit-id="${escapeHtml(habitId)}">
         ${days.map((cell) => {
@@ -131,15 +134,18 @@ function dayPillHtml(habit, entries, cell, locked) {
   // visually distinct from today's vivid green, whether or not it's still
   // editable (viewing status and being able to edit are separate things).
   const ringMuted = done && !cell.isToday;
+  const dateLabel = new Intl.DateTimeFormat("ru-RU", { dateStyle: "full" }).format(new Date(dy, dm - 1, dd));
+  const statusLabel = (done ? "Выполнено" : "Не выполнено") + (valueLabel ? ", " + numericTotal + (habit.unit ? " " + habit.unit : "") : "");
+  const lockedLabel = cell.isFuture ? ". Будущая дата — недоступна для изменения" : locked ? ". Только просмотр" : "";
 
   return `
-    <button type="button" class="${classes.join(" ")}" data-date-key="${cell.dateKey}" ${locked ? 'disabled aria-disabled="true"' : ""}>
+    <button type="button" class="${classes.join(" ")}" data-date-key="${cell.dateKey}" aria-label="${escapeHtml(dateLabel + ". " + statusLabel + lockedLabel)}"${cell.isToday ? ' aria-current="date"' : ""} ${locked ? 'disabled aria-disabled="true"' : 'aria-haspopup="dialog"'}>
       <span class="day-pill-date">
         <span class="day-pill-daynum">${cell.day}</span>
         <span class="day-pill-weekday">${weekday}</span>
       </span>
       <span class="day-pill-body">${valueLabel}</span>
-      <span class="day-pill-status">${statusRing({ state: ringState, size: 36, muted: ringMuted })}</span>
+      <span class="day-pill-status" aria-hidden="true">${statusRing({ state: ringState, size: 36, muted: ringMuted })}</span>
     </button>`;
 }
 
@@ -148,14 +154,25 @@ function wireEvents(container, habit, entries, habitId) {
     location.hash = "#/habits";
   });
 
-  const goToMonth = (mutator) => {
+  const goToMonth = (mutator, focusId) => {
     const current = viewMonthByHabit.get(habitId);
     viewMonthByHabit.set(habitId, mutator(current));
     renderCalendarView(container, { habitId });
+    // Re-rendering replaces the triggering arrow; keep the keyboard on it.
+    if (focusId) container.querySelector("#" + focusId)?.focus({ preventScroll: true });
   };
 
-  container.querySelector("#cal-prev").addEventListener("click", () => goToMonth(prevMonth));
-  container.querySelector("#cal-next").addEventListener("click", () => goToMonth(nextMonth));
+  container.querySelector("#cal-prev").addEventListener("click", () => goToMonth(prevMonth, "cal-prev"));
+  container.querySelector("#cal-next").addEventListener("click", () => goToMonth(nextMonth, "cal-next"));
+  container.querySelector("#cal-current")?.addEventListener("click", () => {
+    const today = todayParts();
+    viewMonthByHabit.set(habitId, { year: today.year, month: today.month });
+    renderCalendarView(container, { habitId });
+    const todayPill = container.querySelector(".day-pill.is-today:not(:disabled)");
+    const target = todayPill || container.querySelector(".calendar-title");
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: "center", behavior: "instant" });
+  });
 
   container.querySelectorAll(".day-pill:not([disabled])").forEach((btn) => {
     btn.addEventListener("click", () => {

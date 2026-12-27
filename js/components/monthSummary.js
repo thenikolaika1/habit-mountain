@@ -36,7 +36,7 @@ export function renderMonthSummary(habit, entries, year, month) {
   const valueText = monthSummaryValueText(habit, entries, year, month);
   return `
     <div class="month-summary">
-      <h3>Итог месяца</h3>
+      <h2>Итог месяца</h2>
       <div class="summary-row">
         <span>${escapeHtml(habit.name)}</span>
         <span class="summary-value">${escapeHtml(valueText ?? "—")}</span>
@@ -76,7 +76,7 @@ export function renderAllHabitsMonthSummary(perHabit, year, month) {
     .join("");
   if (rows === "") return "";
   return `
-    <h3 class="section-heading">Итоги месяца</h3>
+    <h2 class="section-heading">Итоги месяца</h2>
     <div class="card month-habits-summary">
       <ul class="month-habits-summary-list">${rows}</ul>
     </div>`;
