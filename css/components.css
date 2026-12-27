@@ -172,8 +172,8 @@
 .media-card-scrim {
   position: absolute;
   inset: auto 0 0 0;
-  padding: 28px var(--space-3) var(--space-2);
-  background: linear-gradient(to top, rgba(12, 23, 16, 0.94), rgba(12, 23, 16, 0.82) calc(100% - 28px), transparent);
+  padding: var(--space-3) var(--space-3) var(--space-2);
+  background: linear-gradient(to top, rgba(12, 23, 16, 0.82), rgba(12, 23, 16, 0));
   color: #ffffff;
 }
 
@@ -183,7 +183,7 @@
   font-weight: 700;
   font-size: 1rem;
   color: #ffffff;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.3);
+  text-shadow: 0 1px 2px rgba(12, 23, 16, 0.95), 0 0 4px rgba(12, 23, 16, 0.75);
   line-height: 1.25;
 }
 
@@ -192,7 +192,7 @@
   font-size: 0.8125rem;
   font-weight: 600;
   color: #ffffff;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  text-shadow: 0 1px 2px rgba(12, 23, 16, 0.95), 0 0 4px rgba(12, 23, 16, 0.75);
   margin-top: 2px;
 }
 
@@ -1126,8 +1126,8 @@
 .popular-habit-card-scrim {
   position: absolute;
   inset: auto 0 0 0;
-  padding: 28px var(--space-3) var(--space-2);
-  background: linear-gradient(to top, rgba(12, 23, 16, 0.94), rgba(12, 23, 16, 0.82) calc(100% - 28px), transparent);
+  padding: var(--space-4) var(--space-3) var(--space-2);
+  background: linear-gradient(to top, rgba(12, 23, 16, 0.82), rgba(12, 23, 16, 0));
   text-align: left;
 }
 
@@ -1136,7 +1136,7 @@
   font-size: 15px;
   font-weight: 700;
   color: #ffffff;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.3);
+  text-shadow: 0 1px 2px rgba(12, 23, 16, 0.95), 0 0 4px rgba(12, 23, 16, 0.75);
   line-height: 1.2;
 }
 
@@ -1566,22 +1566,6 @@
 .modal-header h2 { min-width: 0; overflow-wrap: anywhere; }
 .modal-actions { flex-wrap: wrap; }
 .modal-actions > .btn { flex: 1 1 110px; }
-.progress-today-jump {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  flex-shrink: 0;
-  border: 1px solid var(--color-control-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-alt);
-  color: var(--color-accent-text);
-  font-size: 0.875rem;
-  font-weight: 700;
-  padding: var(--space-2) var(--space-3);
-}
-.view-header:has(.progress-today-jump) { flex-wrap: wrap; }
-.view-header:has(.progress-today-jump) > div { flex: 1 1 215px; min-width: 0; }
 @media (max-width: 350px) {
   .stats-row { gap: 6px; }
   .stat-pill { padding: var(--space-2) 4px; }

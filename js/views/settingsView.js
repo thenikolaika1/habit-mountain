@@ -7,7 +7,7 @@ import { startOnboarding } from "../components/onboarding.js";
 import { UNITS, UNIT_ICONS } from "../logic/units.js";
 import { gearIllustration, iconTheme, iconUnit, iconBell, iconDownload, iconUpload, iconTrash, iconInfo, iconChevronDown, iconHelp, todayAvatarIcon } from "../illustrations.js";
 
-const APP_VERSION = "2.1.2";
+const APP_VERSION = "2.1.3";
 let disposeUnitDropdown = null;
 
 function updateSettings(patch) {

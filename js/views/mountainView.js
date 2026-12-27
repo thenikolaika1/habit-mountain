@@ -132,7 +132,6 @@ function renderFreshMountainView(container, stats, tKey, vm, viewedData) {
           </div>
           <p class="mountain-month-subtitle" id="progress-month-subtitle">${monthSubtitle(atCurrent, viewedData.monthStats)}</p>
         </div>
-        <button type="button" class="btn progress-today-jump" id="progress-today-jump" aria-controls="today-section" aria-label="Перейти к привычкам на сегодня">Сегодня</button>
       </div>
 
       <div class="stats-row">
@@ -173,11 +172,6 @@ function renderFreshMountainView(container, stats, tKey, vm, viewedData) {
   // the header these buttons live in is never rebuilt by patchMountainView,
   // so the listeners attached here simply persist across every later patch.
   wireMonthNav(container);
-  container.querySelector("#progress-today-jump").addEventListener("click", () => {
-    const heading = container.querySelector("#today-heading");
-    heading.focus({ preventScroll: true });
-    heading.scrollIntoView({ block: "start", behavior: "instant" });
-  });
 }
 
 function patchMountainView(container, stats, tKey, vm, viewedData) {

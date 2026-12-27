@@ -132,6 +132,33 @@ async function main() {
         p => contrast(p, `.calendar-day[data-date-key="${date}"] .calendar-day-value`), { theme });
     }
   }
+  for (const theme of ["light", "dark"]) {
+    await scenario(`photo scrims use gentle v53 fade without v54 dark plateau (${theme})`, "habits", async p => {
+      const gentle = async (selector, paddingTop) => {
+        const scrims = p.locator(selector);
+        assert.ok(await scrims.count(), selector + " missing");
+        for (const item of await scrims.all()) {
+          const style = await item.evaluate(el => {
+            const c = getComputedStyle(el);
+            return { gradient: c.backgroundImage, top: c.paddingTop };
+          });
+          assert.equal(style.gradient, "linear-gradient(to top, rgba(12, 23, 16, 0.82), rgba(12, 23, 16, 0))");
+          assert.equal(style.top, paddingTop);
+        }
+      };
+      await gentle(".habit-card .media-card-scrim", "12px");
+      await gentle(".popular-habit-card-scrim", "16px");
+      await p.locator('.tab-item[href="#/challenges"]').click();
+      await p.locator(".challenge-card .media-card-scrim").first().waitFor();
+      await gentle(".challenge-card .media-card-scrim", "12px");
+      // The same shared scrim is also used by incomplete achievement cards.
+      await p.locator('.tab-item[href="#/achievements"]').click();
+      await p.getByRole("heading", { name: "Достижения", exact: true }).waitFor();
+      if (await p.locator(".achievement-card .media-card-scrim").count()) {
+        await gentle(".achievement-card .media-card-scrim", "12px");
+      }
+    }, { theme, width: 390 });
+  }
   await scenario("navigation exposes current page, including habit details", "habits/read", async p => {
     assert.equal(await p.locator('.tab-item[aria-current="page"]').count(), 1);
     assert.equal(await p.locator('.tab-item[aria-current="page"]').getAttribute("href"), "#/habits");
@@ -298,20 +325,24 @@ async function main() {
     await p.waitForFunction(()=>JSON.parse(localStorage.getItem("habit-mountain:v1")).entries.read["2026-12-27"]===11);
     assert.equal(await stored(), 11);
   }, { fixture: todaySets });
-  await scenario("Today shortcut reaches current habit list without changing browsed month", "progress", async p => {
+  await scenario("Progress has no Today shortcut; actual today's list stays editable and month unchanged", "progress", async p => {
+    assert.equal(await p.locator("#progress-today-jump").count(), 0);
+    assert.equal(await p.locator(".view-header button").count(), 2, "only month navigation buttons remain");
     await p.locator('.progress-month-nav-btn[data-dir="prev"]').click();
     const historyMonth = await p.locator("#progress-month-label").textContent();
     assert.match(historyMonth, /Ноябр/i);
-    await p.locator("#progress-today-jump").click({timeout:900});
-    await p.waitForFunction(() => {
-      const heading = document.getElementById("today-heading"), scroll = document.getElementById("view-container");
-      if (!heading || !scroll) return false;
-      const a = heading.getBoundingClientRect(), b = scroll.getBoundingClientRect();
-      return a.top >= b.top - 2 && a.bottom <= b.bottom + 2;
-    });
-    assert.equal(await p.evaluate(()=>document.activeElement?.id), "today-heading");
-    assert.equal(await p.locator("#progress-month-label").textContent(), historyMonth);
+    const heading = p.locator("#today-heading");
+    await heading.scrollIntoViewIfNeeded();
+    assert.equal(await heading.textContent(), "Сегодня");
     assert.equal(await p.locator("#today-section .today-item").count(), 2);
+    const input = p.locator('.today-item[data-habit-id="read"] [data-action="number"]');
+    await input.fill("8");
+    await input.blur();
+    await p.waitForFunction(()=>JSON.parse(localStorage.getItem("habit-mountain:v1")).entries.read["2026-12-27"]===8);
+    const checkbox = p.locator('.today-item[data-habit-id="walk"] button[data-action]');
+    await checkbox.click();
+    await p.waitForFunction(()=>JSON.parse(localStorage.getItem("habit-mountain:v1")).entries.walk["2026-12-27"]===true);
+    assert.equal(await p.locator("#progress-month-label").textContent(), historyMonth);
   });
   await scenario("add form submit remains reachable in shortened keyboard viewport", "habits", async p => {
     await p.locator("#add-habit-fab").click();
