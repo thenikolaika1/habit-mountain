@@ -16,7 +16,6 @@ body {
   color: var(--color-text);
   -webkit-font-smoothing: antialiased;
   font-size: 1rem;
-  line-height: 1.4;
   overflow: hidden; /* the document itself never scrolls — only #view-container does */
 }
 
@@ -139,19 +138,24 @@ input, textarea, select { font-size: 1rem; }
   gap: var(--space-2);
 }
 
-/* Keep the existing green heading identity, using a solid high-contrast
- * foreground rather than text gradients which lose contrast at one edge. */
+/* Original v52 emerald gradient for the large, bold screen title.
+ * Both gradient endpoints meet the 3:1 large-text threshold; solid text
+ * remains the fallback. Long titles still wrap instead of clipping. */
 .view-header h1 {
   font-family: var(--font-display);
   font-size: 1.375rem;
   font-weight: 800;
-  color: var(--color-accent-text);
-  line-height: 1.25;
+  color: var(--color-accent-dark);
+  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-dark));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
   overflow-wrap: anywhere;
 }
 
 .mountain-month-subtitle {
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   color: var(--color-text-muted);
   margin-top: 2px;
 }
@@ -164,7 +168,7 @@ input, textarea, select { font-size: 1rem; }
 .progress-month-nav {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 
 /* Deliberately not the same 22px gradient-text treatment as .view-header
@@ -174,7 +178,7 @@ input, textarea, select { font-size: 1rem; }
 .progress-month-nav-label {
   font-size: 0.9375rem;
   font-weight: 700;
-  color: var(--color-accent-text);
+  color: var(--color-accent-dark);
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -186,11 +190,26 @@ input, textarea, select { font-size: 1rem; }
   justify-content: center;
   width: 44px;
   height: 44px;
+  margin: -7px;
   border: none;
   border-radius: 50%;
-  background: var(--color-surface-alt);
-  color: var(--color-accent-text);
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+  color: var(--color-accent-dark);
   transition: transform 180ms ease, opacity 180ms ease;
+}
+
+/* A 30px visual circle matches v52; the transparent surrounding area
+ * is part of the 44px button, including the keyboard focus outline. */
+.progress-month-nav-btn::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border-radius: inherit;
+  background: var(--color-surface-alt);
+  z-index: -1;
+  pointer-events: none;
 }
 
 .progress-month-nav-btn:active {
@@ -208,7 +227,7 @@ input, textarea, select { font-size: 1rem; }
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .progress-month-nav-btn:not(:disabled):hover {
+  .progress-month-nav-btn:not(:disabled):hover::before {
     background: var(--color-surface);
     box-shadow: var(--shadow-sm);
   }
@@ -225,7 +244,7 @@ input, textarea, select { font-size: 1rem; }
   margin-left: calc(var(--space-2) * -1);
   font-size: 15px;
   font-weight: 600;
-  color: var(--color-accent-text);
+  color: var(--color-accent-dark);
   border-radius: var(--radius-sm);
   transition: background-color 180ms ease;
 }

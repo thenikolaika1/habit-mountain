@@ -63,12 +63,12 @@
 }
 
 .status-ring-fill {
-  fill: var(--color-action);
+  fill: var(--color-accent);
 }
 
 .status-ring-check {
   fill: none;
-  stroke: var(--color-action-contrast);
+  stroke: var(--color-accent-contrast);
   stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -100,11 +100,11 @@
 }
 
 .challenge-progress-badge-bg {
-  fill: var(--color-photo-paper);
+  fill: rgba(255, 255, 255, 0.92);
 }
 
 .challenge-progress-badge-bg--done {
-  fill: var(--color-action);
+  fill: var(--color-accent);
 }
 
 .challenge-progress-badge-track {
@@ -130,7 +130,7 @@
 
 .challenge-progress-badge-check {
   fill: none;
-  stroke: var(--color-action-contrast);
+  stroke: var(--color-accent-contrast);
   stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;

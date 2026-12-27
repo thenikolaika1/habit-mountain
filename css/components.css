@@ -181,7 +181,7 @@
   display: block;
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 1rem;
+  font-size: 0.9375rem;
   color: #ffffff;
   text-shadow: 0 1px 2px rgba(12, 23, 16, 0.95), 0 0 4px rgba(12, 23, 16, 0.75);
   line-height: 1.25;
@@ -189,7 +189,7 @@
 
 .media-card-meta {
   display: block;
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: #ffffff;
   text-shadow: 0 1px 2px rgba(12, 23, 16, 0.95), 0 0 4px rgba(12, 23, 16, 0.75);
@@ -210,21 +210,33 @@
 
 .media-card-icon-btn {
   position: absolute;
-  top: var(--space-2);
-  left: var(--space-2);
+  /* Native 44px target; the original v52 disc stays 30px at x/y 8px. */
+  top: 1px;
+  left: 1px;
   z-index: 1;
   width: 44px;
   height: 44px;
   border-radius: 50%;
   border: none;
-  background: var(--color-photo-paper);
+  background: transparent;
+  isolation: isolate;
   color: var(--color-photo-ink);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 13px;
-  box-shadow: var(--shadow-sm);
   transition: transform 180ms ease;
+}
+
+.media-card-icon-btn::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  z-index: -1;
+  border-radius: inherit;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: var(--shadow-sm);
+  pointer-events: none;
 }
 
 .habit-card {
@@ -255,7 +267,7 @@
 
 .field label {
   display: block;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--color-text-muted);
   margin-bottom: var(--space-2);
@@ -322,7 +334,7 @@
   left: var(--modal-viewport-left, 0px);
   width: var(--modal-viewport-width, 100%);
   height: var(--modal-visible-height, 100%);
-  background: rgba(15, 25, 20, 0.55);
+  background: rgba(15, 25, 20, 0.45);
   z-index: var(--z-modal-backdrop);
   display: flex;
   align-items: flex-end;
@@ -383,7 +395,9 @@
 }
 
 .modal-close {
-  background: var(--color-surface-alt);
+  position: relative;
+  isolation: isolate;
+  background: transparent;
   border: none;
   width: 44px;
   height: 44px;
@@ -394,6 +408,16 @@
   justify-content: center;
   color: var(--color-text-muted);
   transition: transform 180ms ease, background-color 180ms ease;
+}
+
+.modal-close::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--color-surface-alt);
+  pointer-events: none;
 }
 
 .modal-actions {
@@ -547,15 +571,27 @@
 }
 
 .set-row-remove {
+  position: relative;
+  isolation: isolate;
   width: 44px;
   height: 44px;
   border-radius: 50%;
   border: none;
-  background: var(--color-surface-alt);
+  background: transparent;
   color: var(--color-text-muted);
   font-size: 14px;
   transition: transform 180ms ease, color 180ms ease;
   flex-shrink: 0;
+}
+
+.set-row-remove::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--color-surface-alt);
+  pointer-events: none;
 }
 
 .sets-total-row {
@@ -669,12 +705,17 @@
   font-family: var(--font-display);
   font-size: 1.25rem;
   font-weight: 700;
-  color: var(--color-accent-text);
+  /* Original v52 gradient: the 20px bold value qualifies as large text. */
+  color: var(--color-accent-dark);
+  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-dark));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
   font-variant-numeric: tabular-nums;
 }
 
 .stat-pill .stat-label {
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
   color: var(--color-text-muted);
   font-weight: 600;
   text-transform: uppercase;
@@ -721,6 +762,27 @@
   background: var(--color-action);
   color: var(--color-action-contrast);
 }
+button.today-check {
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  background: transparent;
+}
+button.today-check::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  z-index: -1;
+  border: 2px solid var(--color-accent);
+  border-radius: inherit;
+  background: var(--color-surface-alt);
+  pointer-events: none;
+}
+.today-item.is-done button.today-check { background: transparent; }
+.today-item.is-done button.today-check::before {
+  border-color: var(--color-action);
+  background: var(--color-action);
+}
 
 /* Plays once, only on the check that just transitioned to "done" — see the
  * previouslyDoneToday diff in mountainView.js. A fresh @keyframes plays even
@@ -761,7 +823,7 @@
 }
 
 .today-item-streak {
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   color: var(--color-text-muted);
 }
 
@@ -964,10 +1026,8 @@
     box-shadow: 0 8px 20px rgba(var(--color-accent-rgb), 0.35);
   }
 
-  .modal-close:hover {
-    transform: scale(1.1);
-    background: var(--color-border);
-  }
+  .modal-close:hover { transform: scale(1.1); }
+  .modal-close:hover::before { background: var(--color-border); }
 
   .segmented button:not(.is-active):hover {
     color: var(--color-text);
@@ -1279,12 +1339,12 @@
 
 .settings-row-title {
   font-weight: 700;
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   margin-bottom: 2px;
 }
 
 .settings-row-desc {
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   color: var(--color-text-muted);
   line-height: 1.4;
 }
@@ -1314,7 +1374,7 @@
 }
 
 .settings-about-credit {
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   color: var(--color-text-muted);
   margin-top: var(--space-2);
 }
@@ -1519,17 +1579,23 @@
 }
 .media-card-title, .media-card-meta, .today-item-name,
 .settings-row-label, .completed-habit-link { overflow-wrap: anywhere; }
-.habit-card, .challenge-card, .achievement-card { min-height: 128px; }
-.challenge-card { min-height: 144px; }
+/* Keep the original v52 photographic proportions for ordinary cards.
+ * A genuinely long title expands only that card rather than covering a
+ * photo control; the caption stays in-flow with the original fade. */
+.habit-list, .challenge-list, .achievements-grid { container-type: inline-size; }
 .media-card:has(.media-card-scrim) {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
+  display: grid;
+  grid-template-rows: minmax(45px, 1fr) auto;
+  aspect-ratio: auto;
+  min-height: 128px; /* fallback for browsers without container units */
 }
+.habit-card.media-card:has(.media-card-scrim) { min-height: calc(100cqi / 2.6); }
+.challenge-card.media-card:has(.media-card-scrim),
+.achievement-card.media-card:has(.media-card-scrim) { min-height: calc(100cqi / 2.2); }
 .media-card .media-card-scrim {
   position: relative;
+  grid-row: 2;
   width: 100%;
-  margin-top: 32px; /* reserve room above the scrim for photo controls */
 }
 .challenge-difficulty-badge { font-size: 0.75rem; }
 .calendar-nav-btn, .progress-month-nav-btn, .modal-close { flex-shrink: 0; }
@@ -1543,13 +1609,30 @@
   width: 32px;
   height: 32px;
 }
+/* Restore the original inline arrangement when it fits; wrap the theme
+ * selector to a full second line before the title is squeezed or clipped.
+ * The rem-sized label floor also responds to larger system text. */
 .settings-row:has(.settings-theme-picker) {
-  display: grid;
-  grid-template-columns: 36px minmax(0, 1fr);
-  gap: var(--space-3);
+  display: flex;
+  flex-wrap: wrap;
 }
-.settings-theme-picker { grid-column: 1 / -1; }
-.settings-theme-picker button { padding-inline: 6px; }
+.settings-row:has(.settings-theme-picker) .settings-row-label {
+  flex: 999 0 3.75rem;
+  min-width: 3.75rem;
+  max-width: 100%;
+  overflow-wrap: normal;
+}
+.settings-theme-picker {
+  width: auto;
+  flex: 1 0 auto;
+  max-width: 100%;
+}
+.settings-theme-picker button {
+  flex: 1 0 auto;
+  white-space: nowrap;
+  padding-inline: 8px;
+  min-width: 44px;
+}
 .settings-row .btn { max-width: 48%; overflow-wrap: anywhere; }
 .settings-row-icon { color: var(--color-photo-paper); }
 .settings-dropdown-trigger { max-width: 100%; }

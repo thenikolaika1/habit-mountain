@@ -17,28 +17,40 @@
 
 .habit-hero-back {
   position: absolute;
-  top: calc(var(--space-3) + env(safe-area-inset-top));
-  left: var(--space-3);
+  top: calc(var(--space-3) + env(safe-area-inset-top) - 4px);
+  left: calc(var(--space-3) - 4px);
   width: 44px;
   height: 44px;
   border-radius: 50%;
   border: none;
-  background: var(--color-photo-paper);
+  background: transparent;
   color: var(--color-photo-ink);
+  isolation: isolate;
   font-size: 20px;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: var(--shadow-sm);
   transition: transform 180ms ease;
+}
+
+/* Original 36px photo button, within an accessible 44px hit area. */
+.habit-hero-back::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: inherit;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: var(--shadow-sm);
+  z-index: -1;
+  pointer-events: none;
 }
 
 .habit-hero-scrim {
   position: absolute;
   inset: auto 0 0 0;
   padding: var(--space-6) var(--space-4) var(--space-3);
-  background: linear-gradient(to top, rgba(12, 23, 16, 0.9), rgba(12, 23, 16, 0.78) calc(100% - var(--space-6)), transparent);
+  background: linear-gradient(to top, rgba(12, 23, 16, 0.78), rgba(12, 23, 16, 0));
 }
 
 .habit-hero-title {
@@ -47,7 +59,7 @@
   font-weight: 800;
   letter-spacing: -0.01em;
   color: #ffffff;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  text-shadow: 0 1px 3px rgba(12, 23, 16, 0.85), 0 2px 10px rgba(0, 0, 0, 0.35);
 }
 
 /* Badge row overlaid on the hero photo, under the title — replaces the
@@ -70,7 +82,7 @@
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   color: #ffffff;
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   font-weight: 700;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
 }
@@ -128,6 +140,7 @@
 }
 
 .day-pill-weekday {
+  /* Retain v55 readable weekday labels until the visual/accessibility tradeoff is approved. */
   font-size: 0.75rem;
   font-weight: 700;
   text-transform: uppercase;
@@ -138,7 +151,7 @@
 .day-pill-body {
   flex: 1;
   min-width: 0;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--color-text-muted);
 }
@@ -198,21 +211,35 @@
 .calendar-nav-btn {
   width: 44px;
   height: 44px;
+  margin: -2px;
   flex-shrink: 0;
   border-radius: 50%;
   border: none;
-  background: var(--color-surface);
-  box-shadow: var(--shadow-sm);
+  position: relative;
+  isolation: isolate;
+  background: transparent;
   font-size: 18px;
   font-weight: 700;
-  color: var(--color-accent-text);
+  color: var(--color-accent-dark);
   display: flex;
   align-items: center;
   justify-content: center;
   transition: transform 180ms ease, background-color 180ms ease;
 }
 
-.calendar-nav-btn:active {
+/* Original 40px month arrow circle, with a 44px hit/focus target. */
+.calendar-nav-btn::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: inherit;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  z-index: -1;
+  pointer-events: none;
+}
+
+.calendar-nav-btn:active::before {
   background: var(--color-surface-alt);
 }
 
@@ -230,7 +257,7 @@
 
 .calendar-weekdays span {
   text-align: center;
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
   font-weight: 700;
   color: var(--color-accent-text);
   text-transform: uppercase;
@@ -381,7 +408,7 @@
 
 .calendar-swipe-hint {
   text-align: center;
-  font-size: 0.8125rem;
+  font-size: 0.6875rem;
   color: var(--color-text-muted);
   margin-top: var(--space-2);
 }
