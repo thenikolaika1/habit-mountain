@@ -15,7 +15,6 @@ body {
   background: var(--color-bg);
   color: var(--color-text);
   -webkit-font-smoothing: antialiased;
-  font-size: 1rem;
   overflow: hidden; /* the document itself never scrolls — only #view-container does */
 }
 
@@ -45,20 +44,6 @@ a:visited {
   text-decoration: none;
 }
 
-button, a[href], input, select, textarea, summary, [role="button"] {
-  touch-action: manipulation;
-}
-
-:where(button, a[href], input, textarea, select, summary, [tabindex]):focus-visible {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-/* Respect system text scaling; iOS should not zoom into undersized fields. */
-input, textarea, select { font-size: 1rem; }
-::placeholder { color: var(--color-text-muted); opacity: 1; }
-::selection { background: var(--color-action); color: var(--color-action-contrast); }
-
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -78,7 +63,6 @@ input, textarea, select { font-size: 1rem; }
 #app {
   height: 100vh;
   height: 100dvh;
-  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -101,26 +85,54 @@ input, textarea, select { font-size: 1rem; }
   min-height: 0; /* required for a flex child to actually scroll instead of overflowing */
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  scroll-padding-block: var(--space-3) var(--space-6);
 }
 
 .view {
   padding: calc(var(--space-4) + env(safe-area-inset-top)) var(--space-4) var(--space-6) var(--space-4);
 }
 
-/* A short fade on pointer route changes only, with no stagger or translation.
- * Keyboard and reduced-motion navigation are immediate. */
+/* Plays once per actual navigation (tab switch, opening a habit's
+ * calendar) — app.js toggles .view-transition on #view-container only
+ * when the route really changed, not on every data-driven re-render of
+ * the screen already on display. Direct children of .view stagger in
+ * top-to-bottom (a fixed step per nth-child, capped after a handful of
+ * children so a long list doesn't turn into a slow cascade) rather than
+ * the whole screen fading in as one flat block. `backwards` fill-mode
+ * keeps each child at its "from" state during its own delay instead of
+ * flashing at full opacity before its turn. */
 #view-container.view-transition .view > * {
-  animation: view-fade-in 140ms ease-out backwards;
+  animation: view-fade-in 320ms ease-out backwards;
+}
+
+#view-container.view-transition .view > *:nth-child(1) {
+  animation-delay: 0ms;
+}
+
+#view-container.view-transition .view > *:nth-child(2) {
+  animation-delay: 40ms;
+}
+
+#view-container.view-transition .view > *:nth-child(3) {
+  animation-delay: 80ms;
+}
+
+#view-container.view-transition .view > *:nth-child(4) {
+  animation-delay: 120ms;
+}
+
+#view-container.view-transition .view > *:nth-child(n + 5) {
+  animation-delay: 160ms;
 }
 
 @keyframes view-fade-in {
   from {
     opacity: 0;
+    transform: translateY(8px);
   }
 
   to {
     opacity: 1;
+    transform: none;
   }
 }
 
@@ -138,24 +150,29 @@ input, textarea, select { font-size: 1rem; }
   gap: var(--space-2);
 }
 
-/* Original v52 emerald gradient for the large, bold screen title.
- * Both gradient endpoints meet the 3:1 large-text threshold; solid text
- * remains the fallback. Long titles still wrap instead of clipping. */
+/* Every screen's header (Испытания/Привычки/Прогресс/Достижения/
+ * Настройки — all five wrap their <h1> in .view-header, some additionally
+ * in their own .challenges-title/.habits-title div, which is now just a
+ * structural wrapper with no styling of its own) shares this same bold,
+ * light-to-saturated green gradient fill — the same accent tokens as
+ * .btn-primary/.fab (var(--color-accent) -> var(--color-accent-dark)), so
+ * every section header echoes the app's own green identity identically,
+ * not just Испытания/Привычки. Only existing palette tokens — no new
+ * colors. */
 .view-header h1 {
   font-family: var(--font-display);
-  font-size: 1.375rem;
+  font-size: 22px;
   font-weight: 800;
-  color: var(--color-accent-dark);
+  color: var(--color-accent-dark); /* fallback if background-clip: text isn't supported */
   background: linear-gradient(135deg, var(--color-accent), var(--color-accent-dark));
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-  overflow-wrap: anywhere;
 }
 
 .mountain-month-subtitle {
-  font-size: 0.75rem;
+  font-size: 12px;
   color: var(--color-text-muted);
   margin-top: 2px;
 }
@@ -176,11 +193,9 @@ input, textarea, select { font-size: 1rem; }
  * for attention. A solid accent color at subtitle scale keeps "Прогресс"
  * as the one big heading. */
 .progress-month-nav-label {
-  font-size: 0.9375rem;
+  font-size: 15px;
   font-weight: 700;
   color: var(--color-accent-dark);
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 
 .progress-month-nav-btn {
@@ -188,28 +203,13 @@ input, textarea, select { font-size: 1rem; }
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
-  margin: -7px;
+  width: 30px;
+  height: 30px;
   border: none;
   border-radius: 50%;
-  position: relative;
-  isolation: isolate;
-  background: transparent;
+  background: var(--color-surface-alt);
   color: var(--color-accent-dark);
   transition: transform 180ms ease, opacity 180ms ease;
-}
-
-/* A 30px visual circle matches v52; the transparent surrounding area
- * is part of the 44px button, including the keyboard focus outline. */
-.progress-month-nav-btn::before {
-  content: "";
-  position: absolute;
-  inset: 7px;
-  border-radius: inherit;
-  background: var(--color-surface-alt);
-  z-index: -1;
-  pointer-events: none;
 }
 
 .progress-month-nav-btn:active {
@@ -227,7 +227,7 @@ input, textarea, select { font-size: 1rem; }
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .progress-month-nav-btn:not(:disabled):hover::before {
+  .progress-month-nav-btn:not(:disabled):hover {
     background: var(--color-surface);
     box-shadow: var(--shadow-sm);
   }
@@ -240,7 +240,6 @@ input, textarea, select { font-size: 1rem; }
   background: none;
   border: none;
   padding: var(--space-2);
-  min-height: 44px;
   margin-left: calc(var(--space-2) * -1);
   font-size: 15px;
   font-weight: 600;

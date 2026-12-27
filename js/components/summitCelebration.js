@@ -11,7 +11,6 @@
 // that one is a lifetime one-way ratchet (fires once ever, first time
 // only) — this needs to re-fire every month, so it tracks its own
 // "YYYY-MM already shown" flag instead (state.meta.summitCelebrationShownMonth).
-import { activateDialog } from "./modal.js";
 import { loadState, saveState } from "../state/storage.js";
 import { getHabits } from "../state/habits.js";
 import { getEntriesByHabit } from "../state/derive.js";
@@ -32,7 +31,6 @@ const CONFETTI_COLORS = ["var(--color-accent)", "var(--color-accent-dark)", "var
 // comment on why that check alone already can't double-fire).
 let active = false;
 let dismissTimer = null;
-let releaseOverlay = null;
 
 export function checkSummitCelebration() {
   if (active) return;
@@ -65,11 +63,11 @@ function showCelebration() {
   active = true;
 
   root.innerHTML = `
-    <div class="summit-celebration" aria-labelledby="summit-celebration-title">
-      <div class="summit-confetti" aria-hidden="true">${confettiPiecesHtml()}</div>
+    <div class="summit-celebration">
+      <div class="summit-confetti">${confettiPiecesHtml()}</div>
       <div class="summit-celebration-content">
-        <p class="summit-celebration-emoji" aria-hidden="true">🏔️</p>
-        <h2 class="summit-celebration-title" id="summit-celebration-title">Вершина покорена!</h2>
+        <p class="summit-celebration-emoji">🏔️</p>
+        <h2 class="summit-celebration-title">Вершина покорена!</h2>
         <p class="summit-celebration-subtitle">Гора этого месяца пройдена на 100% — невероятная стабильность!</p>
         <button type="button" class="summit-celebration-btn" id="summit-celebration-ok">Отлично!</button>
       </div>
@@ -79,9 +77,7 @@ function showCelebration() {
   // A single listener on the whole overlay covers both "tap anywhere" and
   // the button -- the button is just a more discoverable affordance for
   // the exact same dismiss action, not a functionally distinct one.
-  const dialog = root.querySelector(".summit-celebration");
-  dialog.addEventListener("click", close);
-  releaseOverlay = activateDialog({ root, dialog, initialFocus: "#summit-celebration-ok", onEscape: close, priority: 110 });
+  root.querySelector(".summit-celebration").addEventListener("click", close);
   dismissTimer = setTimeout(close, AUTO_DISMISS_MS);
 }
 
@@ -90,8 +86,6 @@ function close() {
   const root = document.getElementById("celebration-root");
   if (root) root.innerHTML = "";
   active = false;
-  releaseOverlay?.();
-  releaseOverlay = null;
 }
 
 function confettiPiecesHtml() {

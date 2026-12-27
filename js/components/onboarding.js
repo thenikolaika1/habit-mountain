@@ -18,7 +18,7 @@
 //    over it, so a real click reaches the real target natively, no
 //    pointer-events trickery needed.
 import { loadState, saveState } from "../state/storage.js";
-import { openModal, activateDialog, captureFocus, restoreFocus } from "./modal.js";
+import { openModal } from "./modal.js";
 
 const SPOTLIGHT_PADDING = 8;
 const TARGET_RETRY_LIMIT = 15; // ~1.5s of retrying (100ms apart) before giving up on finding the tab bar
@@ -67,36 +67,11 @@ const dom = { bands: null, ring: null, tooltip: null };
 // The single run currently in progress, or null when no tour is active.
 // `phase` is one of "welcome" | "spotlight" | "roam" | "completion".
 let active = null;
-let releaseOverlay = null;
-let tourOpener = null;
-let previousViewInert = false;
-
-function leaveOverlay() {
-  releaseOverlay?.({ restore: false });
-  releaseOverlay = null;
-}
-
-function spotlightKeydown(e) {
-  if (active?.phase !== "spotlight" || document.getElementById("app").inert || e.defaultPrevented) return;
-  if (e.key === "Escape") {
-    e.preventDefault();
-    skipOnboarding();
-    return;
-  }
-  if (e.key !== "Tab") return;
-  const controls = [...document.querySelectorAll(".tabbar-inner .tab-item, #onboarding-root .onboarding-skip-btn")];
-  const index = controls.indexOf(document.activeElement);
-  if (index < 0 || (e.shiftKey && index === 0) || (!e.shiftKey && index === controls.length - 1)) {
-    e.preventDefault();
-    (e.shiftKey ? controls.at(-1) : controls[0])?.focus({ preventScroll: true });
-  }
-}
 
 export function startOnboarding({ force = false } = {}) {
   if (active) return; // already running
   if (!force && loadState().meta.onboardingCompleted) return;
 
-  tourOpener = captureFocus();
   active = { phase: "welcome", visitedTabs: new Set(), retryCount: 0 };
   mountWelcome();
 }
@@ -139,9 +114,9 @@ function mountWelcome() {
   const root = document.getElementById("onboarding-root");
   if (!root) return;
   root.innerHTML = `
-    <div class="onboarding-welcome" aria-labelledby="onboarding-welcome-title">
-      <p class="onboarding-welcome-emoji" aria-hidden="true">🏔️</p>
-      <h1 class="onboarding-welcome-title" id="onboarding-welcome-title">Готов покорить вершину?</h1>
+    <div class="onboarding-welcome">
+      <p class="onboarding-welcome-emoji">🏔️</p>
+      <h1 class="onboarding-welcome-title">Готов покорить вершину?</h1>
       <p class="onboarding-welcome-subtitle">Habit Mountain превращает привычки в настоящее восхождение: выполняй испытания, собирай награды и наблюдай, как растёт твоя гора.</p>
       <button type="button" class="onboarding-welcome-cta" id="onboarding-start-btn">Начать восхождение 🚀</button>
       <button type="button" class="onboarding-welcome-skip" id="onboarding-welcome-skip-btn">Пропустить обучение</button>
@@ -150,12 +125,9 @@ function mountWelcome() {
   root.querySelector("#onboarding-start-btn").addEventListener("click", () => {
     if (!active) return;
     active.phase = "spotlight";
-    leaveOverlay();
     mountSpotlight();
   });
   root.querySelector("#onboarding-welcome-skip-btn").addEventListener("click", skipOnboarding);
-  releaseOverlay = activateDialog({ root, dialog: root.querySelector(".onboarding-welcome"),
-    opener: tourOpener, initialFocus: "#onboarding-start-btn", onEscape: skipOnboarding, priority: 90 });
 }
 
 // ---------- Phase 2: spotlight the tab bar, wait for any tap ----------
@@ -170,7 +142,7 @@ function mountSpotlight() {
     <div class="onboarding-scrim-band" data-band="right"></div>
     <div class="onboarding-spotlight-ring"></div>
     <div class="onboarding-tooltip">
-      <p class="onboarding-tooltip-text" id="onboarding-spotlight-description">Нажми на любую вкладку внизу — необязательно по порядку, выбирай сам.</p>
+      <p class="onboarding-tooltip-text">Нажми на любую вкладку внизу — необязательно по порядку, выбирай сам.</p>
     </div>
     <button type="button" class="onboarding-skip-btn">Пропустить</button>
   `;
@@ -184,12 +156,7 @@ function mountSpotlight() {
   dom.tooltip = root.querySelector(".onboarding-tooltip");
   root.querySelector(".onboarding-skip-btn").addEventListener("click", skipOnboarding);
   active.retryCount = 0;
-  const view = document.getElementById("view-container");
-  previousViewInert = view.inert;
-  view.inert = true;
-  document.addEventListener("keydown", spotlightKeydown);
   positionSpotlight();
-  document.querySelector(".tabbar-inner .is-active")?.focus({ preventScroll: true });
 }
 
 function positionSpotlight() {
@@ -232,7 +199,6 @@ function positionSpotlight() {
     target.dataset.onboardingTapWired = "1";
   }
 
-  target.querySelectorAll(".tab-item").forEach(link => link.setAttribute("aria-describedby", "onboarding-spotlight-description"));
   const rect = target.getBoundingClientRect();
   applyBands(rect);
   applyRing(rect, "var(--radius-lg)");
@@ -260,7 +226,6 @@ function visitTab(tab) {
 
 function showTabIntro(tab) {
   const isLast = active && active.visitedTabs.size >= TAB_INTROS.length;
-  let skipping = false;
   openModal({
     title: tab.label,
     bodyHtml: `
@@ -270,14 +235,16 @@ function showTabIntro(tab) {
         <button type="button" class="btn btn-primary" id="onboarding-tab-ok">Понятно</button>
       </div>
     `,
-    onClose: () => { if (!skipping && isLast && active?.phase === "roam") showCompletion(); },
     onMount: (sheet, close) => {
       sheet.querySelector("#onboarding-tab-skip").addEventListener("click", () => {
-        skipping = true;
         close();
         skipOnboarding();
       });
-      sheet.querySelector("#onboarding-tab-ok").addEventListener("click", close);
+      sheet.querySelector("#onboarding-tab-ok").addEventListener("click", () => {
+        close();
+        if (!active) return;
+        if (isLast) showCompletion();
+      });
     },
   });
 }
@@ -291,17 +258,18 @@ function showCompletion() {
   if (!root) return;
   root.innerHTML = `
     <div class="onboarding-completion-backdrop"></div>
-    <div class="onboarding-completion" aria-labelledby="onboarding-completion-title">
-      <p class="onboarding-completion-emoji" aria-hidden="true">🎉</p>
-      <h2 class="onboarding-completion-title" id="onboarding-completion-title">Готово!</h2>
+    <div class="onboarding-completion">
+      <p class="onboarding-completion-emoji">🎉</p>
+      <h2 class="onboarding-completion-title">Готово!</h2>
       <p class="onboarding-completion-text">Теперь ты знаешь, где что искать — все разделы открыты. Гора уже ждёт восхождения 🏔️</p>
       <p class="onboarding-completion-hint">Если захочешь пройти тур ещё раз — Настройки → «Показать обучение заново».</p>
       <button type="button" class="btn btn-primary btn-block" id="onboarding-finish-btn">Отлично!</button>
     </div>
   `;
-  root.querySelector("#onboarding-finish-btn").addEventListener("click", skipOnboarding);
-  releaseOverlay = activateDialog({ root, dialog: root.querySelector(".onboarding-completion"),
-    opener: tourOpener, initialFocus: "#onboarding-finish-btn", onEscape: skipOnboarding, priority: 90 });
+  root.querySelector("#onboarding-finish-btn").addEventListener("click", () => {
+    markCompleted();
+    teardown();
+  });
 }
 
 // ---------- Shared spotlight geometry (welcome/completion don't need it) ----------
@@ -356,11 +324,6 @@ function applyTooltip(rect) {
 }
 
 function teardownSpotlightDom() {
-  document.removeEventListener("keydown", spotlightKeydown);
-  document.getElementById("view-container").inert = previousViewInert;
-  document.querySelectorAll(".tabbar-inner .tab-item").forEach(link => {
-    if (link.getAttribute("aria-describedby") === "onboarding-spotlight-description") link.removeAttribute("aria-describedby");
-  });
   const root = document.getElementById("onboarding-root");
   if (root) root.innerHTML = "";
   dom.bands = null;
@@ -370,16 +333,12 @@ function teardownSpotlightDom() {
 
 function teardown() {
   if (!active) return;
-  if (active.phase === "spotlight") teardownSpotlightDom();
-  leaveOverlay();
   const root = document.getElementById("onboarding-root");
   if (root) root.innerHTML = "";
   dom.bands = null;
   dom.ring = null;
   dom.tooltip = null;
   active = null;
-  restoreFocus(tourOpener, { fallback: true });
-  tourOpener = null;
 }
 
 // Registered once at module load, not per-run -- harmless/no-op via the

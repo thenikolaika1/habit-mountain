@@ -91,7 +91,7 @@ function numericBodyHtml(habit, currentValue) {
 
     <div class="stepper" id="single-mode-body" style="display:${initialMode === "single" ? "flex" : "none"}">
       <button type="button" id="day-dec" aria-label="Меньше">−</button>
-      <input type="number" min="0" step="any" inputmode="decimal" id="day-number" value="${singleValue}" aria-label="Значение за день${habit.unit ? ", " + escapeHtml(habit.unit) : ""}" />
+      <input type="number" min="0" step="any" inputmode="numeric" id="day-number" value="${singleValue}" aria-label="Значение за день${habit.unit ? ", " + escapeHtml(habit.unit) : ""}" />
       <button type="button" id="day-inc" aria-label="Больше">+</button>
     </div>
 
@@ -138,8 +138,8 @@ function wireNumericDayDetail(sheet, close, habit, dateKey, currentValue) {
       .map(
         (val, i) => `
         <div class="set-row">
-          <label class="set-row-label" for="set-value-${i}">Подход ${i + 1}</label>
-          <input type="number" min="0" step="any" inputmode="decimal" id="set-value-${i}" class="set-row-input" data-index="${i}" value="${val}" />
+          <span class="set-row-label">Подход ${i + 1}</span>
+          <input type="number" min="0" step="any" inputmode="numeric" aria-label="Подход ${i + 1}" class="set-row-input" data-index="${i}" value="${val}" />
           <button type="button" class="set-row-remove" data-index="${i}" aria-label="Удалить подход ${i + 1}">✕</button>
         </div>`
       )

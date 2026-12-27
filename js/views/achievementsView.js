@@ -43,14 +43,14 @@ export function renderAchievementsView(container) {
 
       ${achievementsBannerHtml()}
 
-      <h2 class="section-heading">Особые достижения</h2>
+      <h3 class="section-heading">Особые достижения</h3>
       ${
         earnedAchievements.length === 0
           ? `<div class="empty-state card"><p>Пока нет особых достижений — сложные долгосрочные цели (например, 100-дневный стрик) появятся здесь автоматически, как только будут выполнены.</p></div>`
           : `<div class="achievements-list">${achievementCards}</div>`
       }
 
-      <h2 class="section-heading">Пройденные испытания</h2>
+      <h3 class="section-heading">Пройденные испытания</h3>
       ${
         passedChallenges.length === 0
           ? `<div class="empty-state card"><p>Пока ни одно испытание не пройдено — загляните во вкладку «Испытания».</p></div>`
@@ -59,7 +59,7 @@ export function renderAchievementsView(container) {
 
       ${
         unfinishedChallenges.length > 0
-          ? `<h2 class="section-heading">Незавершённые попытки</h2>
+          ? `<h3 class="section-heading">Незавершённые попытки</h3>
              <div class="achievements-grid">${unfinishedCards}</div>`
           : ""
       }

@@ -109,13 +109,13 @@
 
 .challenge-progress-badge-track {
   fill: none;
-  stroke: var(--color-photo-ring);
+  stroke: var(--color-border);
   stroke-width: 3;
 }
 
 .challenge-progress-badge-arc {
   fill: none;
-  stroke: var(--color-photo-accent);
+  stroke: var(--color-accent);
   stroke-width: 3;
   stroke-linecap: round;
   transition: stroke-dasharray 240ms ease;
@@ -125,7 +125,7 @@
   font-family: var(--font-sans);
   font-size: 10px;
   font-weight: 800;
-  fill: var(--color-photo-ink);
+  fill: var(--color-ink);
 }
 
 .challenge-progress-badge-check {
@@ -468,16 +468,4 @@
  * "mountain" reads as its own landform rather than blending into the sky. */
 .habit-hero-slope {
   fill: var(--stage-base-dark);
-}
-
-
-/* Incomplete ring must remain visible over arbitrary photos in both themes.
- * Dark inner backing preserves contrast of the white ring over bright photos. */
-.media-card-badge .status-ring-track {
-  fill: rgba(12, 23, 16, 0.78);
-  stroke: var(--color-photo-paper);
-}
-.day-pill.is-locked .status-ring--locked .status-ring-track { opacity: 1; }
-@media (prefers-reduced-motion: reduce) {
-  .status-ring-progress, .challenge-progress-badge-arc { transition: none; }
 }

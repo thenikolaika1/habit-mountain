@@ -158,7 +158,7 @@ function renderFreshMountainView(container, stats, tKey, vm, viewedData) {
 
       <div id="progress-habits-summary-section">${renderAllHabitsMonthSummary(stats.historyPerHabit, vm.year, vm.month)}</div>
 
-      <h2 class="section-heading" id="today-heading" tabindex="-1">Сегодня</h2>
+      <h3 class="section-heading" id="today-heading">Сегодня</h3>
       <div id="today-section" role="region" aria-labelledby="today-heading">
         ${stats.activeHabits.length === 0 ? emptyTodayHtml(stats.historyHabits.length > 0) : todayListHtml(stats, tKey)}
       </div>
@@ -243,9 +243,9 @@ function progressCalendarHtml(monthStats, year, month) {
   const dayResultByKey = new Map(monthStats.days.map((d) => [d.dateKey, d]));
 
   return `
-    <h2 class="section-heading" id="progress-calendar-heading">Календарь месяца</h2>
+    <h3 class="section-heading">Календарь месяца</h3>
     <div class="calendar-weekdays">${weekdays.map((w, i) => `<span class="${i >= 5 ? "is-weekend" : ""}">${w}</span>`).join("")}</div>
-    <div class="calendar-grid" id="progress-cal-grid" role="group" aria-labelledby="progress-calendar-heading">
+    <div class="calendar-grid" id="progress-cal-grid">
       ${grid.map((cell) => progressCellHtml(cell, dayResultByKey)).join("")}
     </div>
     <p class="calendar-swipe-hint">Нажмите на день — сводка по всем привычкам</p>
@@ -375,8 +375,8 @@ function todayListHtml(stats, tKey) {
             <div class="today-item-name">${escapeHtml(habit.name)}</div>
             <div class="today-item-streak">${currentStreak > 0 ? `🔥 ${currentStreak} дн. подряд` : escapeHtml(habit.unit || "Введите число")}</div>
           </div>
-          <input class="today-item-input" type="number" min="0" step="any" inputmode="decimal" data-action="number" value="${typeof value === "number" || Array.isArray(value) ? getNumericTotal(value) : ""}" placeholder="0" aria-label="Отметка привычки «${escapeHtml(habit.name)}»${habit.unit ? ", " + escapeHtml(habit.unit) : ""}" />
-          <span class="${checkClass}" role="img" aria-label="${done ? "Выполнено" : "Не выполнено"}">${done ? "✓" : ""}</span>
+          <input class="today-item-input" type="number" min="0" inputmode="numeric" data-action="number" step="any" value="${typeof value === "number" || Array.isArray(value) ? getNumericTotal(value) : ""}" placeholder="0" />
+          <button type="button" class="${checkClass}" data-action="toggle" aria-hidden="true">${done ? "✓" : ""}</button>
         </li>`;
     })
     .join("");

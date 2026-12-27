@@ -22,7 +22,6 @@ const POPULAR_HABITS = [
 
 export function renderHabitsView(container) {
   const completedOpen = container.querySelector(".completed-habits")?.open;
-  const existingSearch = container.querySelector("#habit-search")?.value || "";
   const allHabits = getHabits({ includeCompleted: true });
   const habits = allHabits.filter((habit) => !completedOn(habit));
   const finished = allHabits.filter(completedOn).sort((a, b) => completedOn(b).localeCompare(completedOn(a)));
@@ -37,14 +36,14 @@ export function renderHabitsView(container) {
 
       <div class="field habit-search-field">
         ${iconSearch()}
-        <input type="search" id="habit-search" placeholder="Найти привычку" aria-label="Найти привычку" value="${escapeHtml(existingSearch)}" />
+        <input type="search" id="habit-search" placeholder="Найти привычку" />
       </div>
 
       <div id="habits-list-section">${habits.length === 0 ? emptyStateHtml(finished.length > 0) : habitsListHtml(habits)}</div>
 
       ${finished.length > 0 ? completedHabitsHtml(finished, completedOpen) : ""}
 
-      <h2 class="section-heading">Популярные привычки</h2>
+      <h3 class="section-heading">Популярные привычки</h3>
       <div class="popular-habits-row">${popularHabitsHtml()}</div>
     </section>
     <button type="button" class="fab" id="add-habit-fab" aria-label="Добавить привычку">+</button>
@@ -58,7 +57,7 @@ export function renderHabitsView(container) {
   });
   wirePhotoFallback(container);
 
-  const filterHabits = (e) => {
+  container.querySelector("#habit-search").addEventListener("input", (e) => {
     const query = e.target.value.trim().toLowerCase();
     const filtered = query ? habits.filter((h) => h.name.toLowerCase().includes(query)) : habits;
     const listSection = container.querySelector("#habits-list-section");
@@ -70,10 +69,7 @@ export function renderHabitsView(container) {
         : habitsListHtml(filtered);
     wireHabitsList(container);
     wirePhotoFallback(listSection);
-  };
-  const search = container.querySelector("#habit-search");
-  search.addEventListener("input", filterHabits);
-  if (existingSearch) filterHabits({ target: search });
+  });
 
   container.querySelectorAll(".popular-habit-card").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -98,7 +94,7 @@ function completedHabitsHtml(habits, open) {
                 <a class="completed-habit-link" href="#/habits/${encodeURIComponent(habit.id)}">${escapeHtml(habit.name)}</a>
                 <div class="settings-row-desc">Завершена ${day}.${month}.${year}</div>
               </div>
-              <button type="button" class="btn" data-resume-habit aria-label="Продолжить привычку «${escapeHtml(habit.name)}»">Продолжить</button>
+              <button type="button" class="btn" data-resume-habit>Продолжить</button>
             </li>`;
         }).join("")}
       </ul>
@@ -107,11 +103,18 @@ function completedHabitsHtml(habits, open) {
 
 function wireHabitsList(container) {
   container.querySelectorAll(".habit-card").forEach((card) => {
-    const link = card.querySelector(".habit-card-link");
-    // A real link and a sibling edit button avoid nested interactive roles.
-    // Preserve Space activation supported by the former card control.
-    link.addEventListener("keydown", (e) => {
-      if (e.key === " ") { e.preventDefault(); link.click(); }
+    const open = () => {
+      location.hash = `#/habits/${card.dataset.habitId}`;
+    };
+    card.addEventListener("click", (e) => {
+      if (e.target.closest("[data-action='edit']")) return;
+      open();
+    });
+    card.addEventListener("keydown", (e) => {
+      if ((e.key === "Enter" || e.key === " ") && !e.target.closest("[data-action='edit']")) {
+        e.preventDefault();
+        open();
+      }
     });
     const editBtn = card.querySelector("[data-action='edit']");
     if (editBtn) {
@@ -159,11 +162,10 @@ function habitsListHtml(habits) {
       const doneToday = isDayComplete(habit, entries[tKey]);
       return `
         <li>
-          <div class="habit-card media-card" data-habit-id="${escapeHtml(habit.id)}">
+          <div class="habit-card media-card" role="button" tabindex="0" data-habit-id="${escapeHtml(habit.id)}">
             ${heroIllustrationForHabit(habit)}
-            <a class="habit-card-link" href="#/habits/${encodeURIComponent(habit.id)}" aria-label="Открыть календарь привычки «${escapeHtml(habit.name)}». ${doneToday ? "Сегодня выполнена" : "Сегодня не выполнена"}"></a>
-            <button type="button" class="media-card-icon-btn" data-action="edit" aria-label="Изменить привычку «${escapeHtml(habit.name)}»">✏️</button>
-            <span class="media-card-badge" aria-hidden="true">${statusRing({ state: doneToday ? "done" : "empty", size: 34 })}</span>
+            <button type="button" class="media-card-icon-btn" data-action="edit" aria-label="Изменить привычку">✏️</button>
+            <span class="media-card-badge">${statusRing({ state: doneToday ? "done" : "empty", size: 34 })}</span>
             <div class="media-card-scrim">
               <div class="media-card-title">${escapeHtml(habit.name)}</div>
               <div class="media-card-meta">${meta}${streak > 0 ? ` · 🔥 ${streak}` : ""}</div>
@@ -188,16 +190,16 @@ function habitFormHtml(habit) {
       </div>
 
       <div class="field">
-        <label id="habit-type-label">Тип привычки</label>
-        <div class="segmented" id="habit-type" role="group" aria-labelledby="habit-type-label">
-          <button type="button" data-value="boolean" class="${type === "boolean" ? "is-active" : ""}" aria-pressed="${type === "boolean"}">Простая ✓</button>
-          <button type="button" data-value="numeric" class="${type === "numeric" ? "is-active" : ""}" aria-pressed="${type === "numeric"}">Числовая #</button>
+        <label>Тип привычки</label>
+        <div class="segmented" id="habit-type">
+          <button type="button" data-value="boolean" class="${type === "boolean" ? "is-active" : ""}">Простая ✓</button>
+          <button type="button" data-value="numeric" class="${type === "numeric" ? "is-active" : ""}">Числовая #</button>
         </div>
       </div>
       <div class="field" id="habit-unit-field" style="display:${type === "numeric" ? "block" : "none"}">
-        <label id="habit-unit-label">Единица измерения</label>
-        <div class="unit-picker" id="habit-unit-picker" role="group" aria-labelledby="habit-unit-label">
-          ${UNITS.map((u) => `<button type="button" class="unit-picker-item ${u === unit ? "is-active" : ""}" data-value="${u}" aria-pressed="${u === unit}"><span class="unit-picker-item-icon" aria-hidden="true">${UNIT_ICONS[u] || ""}</span>${u}</button>`).join("")}
+        <label>Единица измерения</label>
+        <div class="unit-picker" id="habit-unit-picker">
+          ${UNITS.map((u) => `<button type="button" class="unit-picker-item ${u === unit ? "is-active" : ""}" data-value="${u}"><span class="unit-picker-item-icon">${UNIT_ICONS[u] || ""}</span>${u}</button>`).join("")}
         </div>
       </div>
       <div class="field">
@@ -232,7 +234,7 @@ function wireHabitForm(sheet, close, { habit } = {}) {
   typeGroup.querySelectorAll("button").forEach((btn) => {
     btn.addEventListener("click", () => {
       currentType = btn.dataset.value;
-      typeGroup.querySelectorAll("button").forEach((b) => { b.classList.toggle("is-active", b === btn); b.setAttribute("aria-pressed", String(b === btn)); });
+      typeGroup.querySelectorAll("button").forEach((b) => b.classList.toggle("is-active", b === btn));
       unitField.style.display = currentType === "numeric" ? "block" : "none";
     });
   });
@@ -240,16 +242,14 @@ function wireHabitForm(sheet, close, { habit } = {}) {
   unitPicker.querySelectorAll(".unit-picker-item").forEach((btn) => {
     btn.addEventListener("click", () => {
       currentUnit = btn.dataset.value;
-      unitPicker.querySelectorAll(".unit-picker-item").forEach((b) => { b.classList.toggle("is-active", b === btn); b.setAttribute("aria-pressed", String(b === btn)); });
+      unitPicker.querySelectorAll(".unit-picker-item").forEach((b) => b.classList.toggle("is-active", b === btn));
     });
   });
 
-  sheet.querySelector("#habit-name").addEventListener("input", (e) => e.target.setCustomValidity(""));
   sheet.querySelector("#habit-form").addEventListener("submit", (e) => {
     e.preventDefault();
-    const nameInput = sheet.querySelector("#habit-name");
-    const name = nameInput.value.trim();
-    if (!name) { nameInput.setCustomValidity("Введите название привычки."); nameInput.reportValidity(); return; }
+    const name = sheet.querySelector("#habit-name").value.trim();
+    if (!name) return;
     const description = sheet.querySelector("#habit-description").value.trim();
 
     if (habit) {

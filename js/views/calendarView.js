@@ -32,8 +32,6 @@ export function renderCalendarView(container, { habitId }) {
     viewMonthByHabit.set(habitId, { year: t.year, month: t.month });
   }
   const current = viewMonthByHabit.get(habitId);
-  const today = todayParts();
-  const atCurrent = current.year === today.year && current.month === today.month;
 
   // A fresh navigation into this habit's screen (from the habits list, or
   // from a different habit's screen) vs. an in-place re-render of the
@@ -76,10 +74,9 @@ export function renderCalendarView(container, { habitId }) {
 
       <div class="calendar-header">
         <button type="button" class="calendar-nav-btn" id="cal-prev" aria-label="Предыдущий месяц">‹</button>
-        <h2 class="calendar-title" tabindex="-1" aria-live="polite" aria-atomic="true">${monthLabel(current.year, current.month)}</h2>
+        <span class="calendar-title">${monthLabel(current.year, current.month)}</span>
         <button type="button" class="calendar-nav-btn" id="cal-next" aria-label="Следующий месяц">›</button>
       </div>
-      ${atCurrent ? "" : `<button type="button" class="btn calendar-current-month-btn" id="cal-current">Текущий месяц</button>`}
 
       <div class="day-pill-list" id="day-pill-list" data-habit-id="${escapeHtml(habitId)}">
         ${days.map((cell) => {
@@ -154,25 +151,14 @@ function wireEvents(container, habit, entries, habitId) {
     location.hash = "#/habits";
   });
 
-  const goToMonth = (mutator, focusId) => {
+  const goToMonth = (mutator) => {
     const current = viewMonthByHabit.get(habitId);
     viewMonthByHabit.set(habitId, mutator(current));
     renderCalendarView(container, { habitId });
-    // Re-rendering replaces the triggering arrow; keep the keyboard on it.
-    if (focusId) container.querySelector("#" + focusId)?.focus({ preventScroll: true });
   };
 
-  container.querySelector("#cal-prev").addEventListener("click", () => goToMonth(prevMonth, "cal-prev"));
-  container.querySelector("#cal-next").addEventListener("click", () => goToMonth(nextMonth, "cal-next"));
-  container.querySelector("#cal-current")?.addEventListener("click", () => {
-    const today = todayParts();
-    viewMonthByHabit.set(habitId, { year: today.year, month: today.month });
-    renderCalendarView(container, { habitId });
-    const todayPill = container.querySelector(".day-pill.is-today:not(:disabled)");
-    const target = todayPill || container.querySelector(".calendar-title");
-    target?.focus({ preventScroll: true });
-    target?.scrollIntoView({ block: "center", behavior: "instant" });
-  });
+  container.querySelector("#cal-prev").addEventListener("click", () => goToMonth(prevMonth));
+  container.querySelector("#cal-next").addEventListener("click", () => goToMonth(nextMonth));
 
   container.querySelectorAll(".day-pill:not([disabled])").forEach((btn) => {
     btn.addEventListener("click", () => {

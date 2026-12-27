@@ -8,7 +8,6 @@ import { UNITS, UNIT_ICONS } from "../logic/units.js";
 import { gearIllustration, iconTheme, iconUnit, iconBell, iconDownload, iconUpload, iconTrash, iconInfo, iconChevronDown, iconHelp, todayAvatarIcon } from "../illustrations.js";
 
 const APP_VERSION = "2.1.4";
-let disposeUnitDropdown = null;
 
 function updateSettings(patch) {
   const state = loadState();
@@ -17,8 +16,6 @@ function updateSettings(patch) {
 }
 
 export function renderSettingsView(container) {
-  disposeUnitDropdown?.();
-  disposeUnitDropdown = null;
   const { settings } = loadState().meta;
   const storageStatus = getStorageStatus();
   const backup = getBackupInfo();
@@ -39,38 +36,38 @@ export function renderSettingsView(container) {
 
       <div class="illustration-frame illustration-frame--accent">${gearIllustration()}</div>
 
-      <h2 class="section-heading">Оформление</h2>
+      <h3 class="section-heading">Оформление</h3>
       <div class="card settings-row">
         <span class="settings-row-icon">${iconTheme()}</span>
         <div class="settings-row-label">
-          <div class="settings-row-title" id="settings-theme-label">Тема</div>
+          <div class="settings-row-title">Тема</div>
           <div class="settings-row-desc">Светлая, тёмная или как в системе</div>
         </div>
-        <div class="segmented settings-theme-picker" id="theme-picker" role="group" aria-labelledby="settings-theme-label">
+        <div class="segmented settings-theme-picker" id="theme-picker" role="group" aria-label="Тема">
           <button type="button" data-value="light" class="${settings.theme === "light" ? "is-active" : ""}" aria-pressed="${settings.theme === "light"}">Светлая</button>
           <button type="button" data-value="system" class="${settings.theme === "system" ? "is-active" : ""}" aria-pressed="${settings.theme === "system"}">Авто</button>
           <button type="button" data-value="dark" class="${settings.theme === "dark" ? "is-active" : ""}" aria-pressed="${settings.theme === "dark"}">Тёмная</button>
         </div>
       </div>
 
-      <h2 class="section-heading">Привычки</h2>
+      <h3 class="section-heading">Привычки</h3>
       <div class="card settings-row">
         <span class="settings-row-icon">${iconUnit()}</span>
         <div class="settings-row-label">
-          <div class="settings-row-title" id="settings-unit-label">Единица измерения по умолчанию</div>
+          <div class="settings-row-title">Единица измерения по умолчанию</div>
           <div class="settings-row-desc">Подставляется в форму новой числовой привычки</div>
         </div>
         <div class="settings-dropdown" id="default-unit-dropdown">
-          <button type="button" class="settings-dropdown-trigger" id="default-unit-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="default-unit-menu" aria-label="Единица измерения по умолчанию: ${escapeHtml(settings.defaultUnit)}">
+          <button type="button" class="settings-dropdown-trigger" id="default-unit-trigger" aria-haspopup="listbox" aria-expanded="false">
             <span class="settings-dropdown-trigger-icon">${Object.hasOwn(UNIT_ICONS, settings.defaultUnit) ? UNIT_ICONS[settings.defaultUnit] : ""}</span>
             <span class="settings-dropdown-trigger-label">${escapeHtml(settings.defaultUnit)}</span>
             <span class="settings-dropdown-chevron">${iconChevronDown()}</span>
           </button>
-          <div class="settings-dropdown-menu" id="default-unit-menu" role="listbox" aria-labelledby="settings-unit-label" hidden>
+          <div class="settings-dropdown-menu" id="default-unit-menu" role="listbox" hidden>
             ${UNITS.map(
               (u) => `
-              <button type="button" role="option" class="settings-dropdown-option${u === settings.defaultUnit ? " is-selected" : ""}" data-value="${u}" aria-selected="${u === settings.defaultUnit}" tabindex="-1">
-                <span class="settings-dropdown-option-icon" aria-hidden="true">${UNIT_ICONS[u] || ""}</span>
+              <button type="button" role="option" class="settings-dropdown-option${u === settings.defaultUnit ? " is-selected" : ""}" data-value="${u}" aria-selected="${u === settings.defaultUnit}">
+                <span class="settings-dropdown-option-icon">${UNIT_ICONS[u] || ""}</span>
                 <span class="settings-dropdown-option-label">${u}</span>
               </button>`
             ).join("")}
@@ -80,19 +77,19 @@ export function renderSettingsView(container) {
 
       ${deletedHabits.length > 0 ? deletedHabitsSectionHtml(deletedHabits) : ""}
 
-      <h2 class="section-heading">Уведомления</h2>
+      <h3 class="section-heading">Уведомления</h3>
       <div class="card settings-row">
         <span class="settings-row-icon">${iconBell()}</span>
         <div class="settings-row-label">
-          <div class="settings-row-title" id="notifications-label">Напоминания</div>
+          <div class="settings-row-title">Напоминания</div>
           <div class="settings-row-desc">Приложение без сервера — фоновые пуш-напоминания недоступны, но можно включить локальное уведомление-подтверждение</div>
         </div>
-        <button type="button" class="settings-toggle ${settings.notificationsEnabled ? "is-on" : ""}" id="notifications-toggle" aria-labelledby="notifications-label" aria-pressed="${settings.notificationsEnabled}">
+        <button type="button" class="settings-toggle ${settings.notificationsEnabled ? "is-on" : ""}" id="notifications-toggle" aria-pressed="${settings.notificationsEnabled}">
           <span class="settings-toggle-knob"></span>
         </button>
       </div>
 
-      <h2 class="section-heading">Данные</h2>
+      <h3 class="section-heading">Данные</h3>
       ${storageStatus.blocked ? `<div class="card settings-row"><p class="modal-message" role="alert">${escapeHtml(storageStatus.message)}</p></div>` : ""}
       <div class="card settings-row">
         <span class="settings-row-icon">${iconDownload()}</span>
@@ -100,7 +97,7 @@ export function renderSettingsView(container) {
           <div class="settings-row-title">Экспорт данных</div>
           <div class="settings-row-desc">Скачать все привычки и отметки в файле .json</div>
         </div>
-        <button type="button" class="btn" id="export-data-btn" aria-label="Скачать экспорт данных">Скачать</button>
+        <button type="button" class="btn" id="export-data-btn">Скачать</button>
       </div>
 
       <div class="card settings-row">
@@ -109,7 +106,7 @@ export function renderSettingsView(container) {
           <div class="settings-row-title">Импорт данных</div>
           <div class="settings-row-desc">Загрузить ранее экспортированный .json — заменит текущие данные на этом устройстве</div>
         </div>
-        <button type="button" class="btn" id="import-data-btn" aria-label="Загрузить резервную копию данных">Загрузить</button>
+        <button type="button" class="btn" id="import-data-btn">Загрузить</button>
         <input type="file" id="import-file-input" accept="application/json,.json" hidden />
       </div>
 
@@ -138,7 +135,7 @@ export function renderSettingsView(container) {
         <button type="button" class="btn btn-danger" id="reset-account-btn">Сбросить</button>
       </div>
 
-      <h2 class="section-heading">Обучение</h2>
+      <h3 class="section-heading">Обучение</h3>
       <div class="card settings-row">
         <span class="settings-row-icon">${iconHelp()}</span>
         <div class="settings-row-label">
@@ -148,7 +145,7 @@ export function renderSettingsView(container) {
         <button type="button" class="btn" id="replay-onboarding-btn">Показать</button>
       </div>
 
-      <h2 class="section-heading">О приложении</h2>
+      <h3 class="section-heading">О приложении</h3>
       <div class="card settings-row">
         <span class="settings-row-icon">${iconInfo()}</span>
         <div class="settings-about-text">
@@ -183,14 +180,14 @@ function deletedHabitsSectionHtml(deletedHabits) {
           </div>
         </div>
         <div class="settings-deleted-habit-actions">
-          <button type="button" class="btn" data-action="restore" aria-label="Восстановить привычку «${escapeHtml(habit.name)}»">Восстановить</button>
-          <button type="button" class="btn btn-danger" data-action="delete-forever" aria-label="Удалить навсегда привычку «${escapeHtml(habit.name)}»">Удалить навсегда</button>
+          <button type="button" class="btn" data-action="restore">Восстановить</button>
+          <button type="button" class="btn btn-danger" data-action="delete-forever">Удалить навсегда</button>
         </div>
       </div>`
     )
     .join("");
   return `
-    <h2 class="section-heading">Удалённые привычки</h2>
+    <h3 class="section-heading">Удалённые привычки</h3>
     ${rows}`;
 }
 
@@ -342,84 +339,52 @@ function wireUnitDropdown(container) {
   const dropdown = container.querySelector("#default-unit-dropdown");
   const trigger = container.querySelector("#default-unit-trigger");
   const menu = container.querySelector("#default-unit-menu");
-  const options = [...menu.querySelectorAll(".settings-dropdown-option")];
 
-  const focusOption = (index) => {
-    options.forEach((option, i) => option.tabIndex = i === index ? 0 : -1);
-    options[index]?.focus({ preventScroll: true });
-    options[index]?.scrollIntoView({ block: "nearest", behavior: "instant" });
-  };
+  // Attached to `document` only while the menu is open, and always removed
+  // the instant it closes (whichever of the paths below does the closing).
+  // renderSettingsView() rebuilds this whole subtree from scratch on every
+  // state change (subscribe(render) in app.js), so a listener left
+  // dangling on `document` across a render would never get cleaned up —
+  // one more piling up on every single unit selection.
+  let outsideClickHandler = null;
 
-  const close = ({ restoreFocus = false } = {}) => {
-    if (restoreFocus && trigger.isConnected) trigger.focus({ preventScroll: true });
+  const close = () => {
     menu.hidden = true;
     trigger.setAttribute("aria-expanded", "false");
     dropdown.classList.remove("is-open");
-    options.forEach(option => option.tabIndex = -1);
-    document.removeEventListener("pointerdown", onOutside);
-    window.removeEventListener("hashchange", onRouteChange);
+    if (outsideClickHandler) {
+      document.removeEventListener("click", outsideClickHandler);
+      outsideClickHandler = null;
+    }
   };
-  const onOutside = (e) => {
-    if (!dropdown.contains(e.target)) close();
-  };
-  const onRouteChange = () => close();
-  disposeUnitDropdown = () => close();
 
   const open = () => {
-    if (!menu.hidden) return;
     menu.hidden = false;
     trigger.setAttribute("aria-expanded", "true");
     dropdown.classList.add("is-open");
-    document.addEventListener("pointerdown", onOutside);
-    window.addEventListener("hashchange", onRouteChange);
-    const selectedIndex = options.findIndex(option => option.getAttribute("aria-selected") === "true");
-    focusOption(Math.max(0, selectedIndex));
+    outsideClickHandler = (e) => {
+      if (!dropdown.contains(e.target)) close();
+    };
+    document.addEventListener("click", outsideClickHandler);
   };
 
-  trigger.addEventListener("click", () => {
+  // stopPropagation keeps this same click from immediately reaching the
+  // outsideClickHandler just registered above and closing the menu it was
+  // meant to open.
+  trigger.addEventListener("click", (e) => {
+    e.stopPropagation();
     if (menu.hidden) open();
-    else close({ restoreFocus: true });
+    else close();
   });
+
   trigger.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault();
-      open();
-    } else if (e.key === "Escape") close({ restoreFocus: true });
+    if (e.key === "Escape") close();
   });
 
-  menu.addEventListener("keydown", (e) => {
-    const index = options.indexOf(document.activeElement);
-    let nextIndex = index;
-    if (e.key === "ArrowDown") nextIndex = Math.min(options.length - 1, index + 1);
-    else if (e.key === "ArrowUp") nextIndex = Math.max(0, index - 1);
-    else if (e.key === "Home") nextIndex = 0;
-    else if (e.key === "End") nextIndex = options.length - 1;
-    else if (e.key === "Escape") {
-      e.preventDefault();
-      e.stopPropagation();
-      close({ restoreFocus: true });
-      return;
-    } else return; // native buttons handle Enter and Space
-    e.preventDefault();
-    focusOption(nextIndex);
-  });
-
-  dropdown.addEventListener("focusout", (e) => {
-    if (!menu.hidden && (!dropdown.contains(e.relatedTarget) || (e.relatedTarget === trigger && menu.contains(e.target)))) {
-      // Allow normal Tab/Shift+Tab navigation to finish before collapsing.
-      queueMicrotask(() => {
-        if (!menu.contains(document.activeElement)) close();
-      });
-    }
-  });
-
-  options.forEach((opt) => {
+  menu.querySelectorAll(".settings-dropdown-option").forEach((opt) => {
     opt.addEventListener("click", () => {
-      // Close before state mutation replaces the settings subtree, to avoid
-      // orphaned document handlers and restore focus to the new trigger.
-      close({ restoreFocus: true });
       updateSettings({ defaultUnit: opt.dataset.value });
-      container.querySelector("#default-unit-trigger")?.focus({ preventScroll: true });
+      close();
     });
   });
 }
