@@ -1,4 +1,4 @@
-const CACHE_NAME = "habit-mountain-v52";
+const CACHE_NAME = "habit-mountain-v53";
 
 const APP_SHELL = [
   "./",
@@ -30,6 +30,7 @@ const APP_SHELL = [
   "./js/logic/progress.js",
   "./js/logic/units.js",
   "./js/logic/theme.js",
+  "./js/logic/text.js",
   "./js/views/mountainView.js",
   "./js/views/habitsView.js",
   "./js/views/calendarView.js",

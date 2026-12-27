@@ -1,3 +1,4 @@
+import { escapeHtml } from "../logic/text.js";
 import { isDayComplete, getNumericTotal } from "../logic/completion.js";
 import { habitDayFilter } from "../logic/dateUtils.js";
 import { openModal } from "../components/modal.js";
@@ -61,10 +62,4 @@ export function openDaySummary(dateKey, perHabit) {
       <ul class="today-list">${rows || `<li class="empty-state"><p>Нет активных привычек.</p></li>`}</ul>
     `,
   });
-}
-
-function escapeHtml(str) {
-  const div = document.createElement("div");
-  div.textContent = str;
-  return div.innerHTML;
 }

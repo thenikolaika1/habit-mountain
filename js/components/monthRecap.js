@@ -21,22 +21,24 @@ export function maybeShowMonthRecap() {
 
   if (lastSeenKey && lastSeenKey !== currentKey) {
     const ended = prevMonth(today);
-    recapEndedMonth(ended, state.meta.firstAscentStart);
+    if (!recapEndedMonth(ended, state.meta.firstAscentStart)) return;
   }
 
   if (lastSeenKey !== currentKey) {
-    state.meta.lastSeenMonth = currentKey;
-    saveState(state);
+    const latest = loadState();
+    latest.meta.lastSeenMonth = currentKey;
+    saveState(latest);
   }
 }
 
 function recapEndedMonth({ year, month }, firstAscentStart) {
   const habits = getHabits({ includeDeleted: true, includeCompleted: true });
-  if (habits.length === 0) return;
+  if (habits.length === 0) return true;
   const stats = computeMonthStats(year, month, habits, getEntriesByHabit(habits), firstAscentStart);
-  if (stats.ascentDaysCount === 0) return;
-  archiveEndedMonthChallenges(stats, monthKey(year, month));
+  if (stats.ascentDaysCount === 0) return true;
+  if (!archiveEndedMonthChallenges(stats, monthKey(year, month))) return false;
   showRecap(year, month, stats.progress);
+  return true;
 }
 
 function showRecap(year, month, progress) {

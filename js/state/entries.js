@@ -19,13 +19,17 @@ export function getEntriesForHabit(habitId) {
  * are rejected defensively (the calendar UI also disables those cells).
  */
 export function setEntry(habitId, dateKey, value) {
-  if (!isDateEditable(dateKey)) {
+  const parsed = typeof dateKey === "string" && /^\d{4}-\d{2}-\d{2}$/.test(dateKey) ? new Date(dateKey + "T00:00:00Z") : null;
+  if (!parsed || !Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== dateKey || !isDateEditable(dateKey)) {
     console.warn("Habit Mountain: refused to set an entry outside the current-month editable range.", dateKey);
-    return;
+    return false;
   }
+  if (typeof habitId !== "string" || !/^[a-zA-Z0-9_-]+$/.test(habitId) || (Object.hasOwn(Object.prototype, habitId) || habitId === "prototype")) return false;
+  const numeric = n => typeof n === "number" && Number.isFinite(n) && n >= 0;
+  if (!(value == null || value === "" || typeof value === "boolean" || numeric(value) || (Array.isArray(value) && value.every(numeric)))) return false;
   const state = loadState();
   const habit = state.habits.find((h) => h.id === habitId);
-  if (habit && (habit.deletedAt || completedOn(habit) || habitBreakFilter(habit)(dateKey))) return;
+  if (habit && (habit.deletedAt || completedOn(habit) || habitBreakFilter(habit)(dateKey))) return false;
   if (!state.entries[habitId]) state.entries[habitId] = {};
 
   const isEmptySets = Array.isArray(value) && value.length === 0;
@@ -34,9 +38,9 @@ export function setEntry(habitId, dateKey, value) {
   } else {
     state.entries[habitId][dateKey] = value;
   }
-  saveState(state);
+  return saveState(state);
 }
 
 export function clearEntry(habitId, dateKey) {
-  setEntry(habitId, dateKey, null);
+  return setEntry(habitId, dateKey, null);
 }

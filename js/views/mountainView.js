@@ -1,3 +1,4 @@
+import { escapeHtml } from "../logic/text.js";
 import { getAppStats } from "../state/derive.js";
 import { setEntry } from "../state/entries.js";
 import { POINTS_PER_DAY } from "../logic/points.js";
@@ -353,7 +354,7 @@ function todayListHtml(stats, tKey) {
       const avatar = todayAvatarIcon(habit);
       if (habit.type === "boolean") {
         return `
-          <li class="today-item ${done ? "is-done" : ""}" data-habit-id="${habit.id}" data-type="boolean">
+          <li class="today-item ${done ? "is-done" : ""}" data-habit-id="${escapeHtml(habit.id)}" data-type="boolean">
             ${avatar}
             <div class="today-item-body">
               <div class="today-item-name">${escapeHtml(habit.name)}</div>
@@ -363,11 +364,11 @@ function todayListHtml(stats, tKey) {
           </li>`;
       }
       return `
-        <li class="today-item ${done ? "is-done" : ""}" data-habit-id="${habit.id}" data-type="numeric">
+        <li class="today-item ${done ? "is-done" : ""}" data-habit-id="${escapeHtml(habit.id)}" data-type="numeric">
           ${avatar}
           <div class="today-item-body">
             <div class="today-item-name">${escapeHtml(habit.name)}</div>
-            <div class="today-item-streak">${currentStreak > 0 ? `🔥 ${currentStreak} дн. подряд` : habit.unit || "Введите число"}</div>
+            <div class="today-item-streak">${currentStreak > 0 ? `🔥 ${currentStreak} дн. подряд` : escapeHtml(habit.unit || "Введите число")}</div>
           </div>
           <input class="today-item-input" type="number" min="0" inputmode="numeric" data-action="number" value="${typeof value === "number" ? value : ""}" placeholder="0" />
           <button type="button" class="${checkClass}" data-action="toggle" aria-hidden="true">${done ? "✓" : ""}</button>
@@ -393,11 +394,11 @@ function wireTodayList(container, stats, tKey) {
       const commit = () => {
         const raw = input.value.trim();
         if (raw === "") {
-          setEntry(habitId, tKey, null);
+          if (!setEntry(habitId, tKey, null)) input.value = input.defaultValue;
           return;
         }
         const num = Number(raw);
-        if (!Number.isNaN(num) && num >= 0) setEntry(habitId, tKey, num);
+        if (Number.isFinite(num) && num >= 0 && !setEntry(habitId, tKey, num)) input.value = input.defaultValue;
       };
       input.addEventListener("change", commit);
       input.addEventListener("blur", commit);
@@ -408,10 +409,4 @@ function wireTodayList(container, stats, tKey) {
       });
     }
   });
-}
-
-function escapeHtml(str) {
-  const div = document.createElement("div");
-  div.textContent = str;
-  return div.innerHTML;
 }

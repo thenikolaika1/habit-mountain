@@ -334,7 +334,7 @@ export function evaluateAndUnlockChallenges(monthStats, monthKey) {
   }
 
   if (changed) {
-    saveState(state);
+    if (!saveState(state)) return [];
   }
   return newlyCompleted;
 }
@@ -392,5 +392,5 @@ export function archiveEndedMonthChallenges(endedMonthStats, endedMonthKey) {
     changed = true;
   }
 
-  if (changed) saveState(state);
+  return !changed || saveState(state);
 }

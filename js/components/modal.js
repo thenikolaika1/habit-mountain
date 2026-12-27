@@ -13,12 +13,13 @@ export function openModal({ title, bodyHtml, onMount, onClose }) {
   sheet.className = "modal-sheet";
   sheet.innerHTML = `
     <div class="modal-header">
-      <h2>${title}</h2>
+      <h2></h2>
       <button type="button" class="modal-close" aria-label="Закрыть">✕</button>
     </div>
     <div class="modal-body">${bodyHtml}</div>
   `;
 
+  sheet.querySelector(".modal-header h2").textContent = title;
   backdrop.appendChild(sheet);
   document.body.appendChild(backdrop);
   document.body.style.overflow = "hidden";
@@ -64,13 +65,16 @@ export function openConfirm({ title = "Подтвердите действие",
   return openModal({
     title,
     bodyHtml: `
-      <p class="modal-message">${message}</p>
+      <p class="modal-message"></p>
       <div class="modal-actions">
-        <button type="button" class="btn btn-block" id="confirm-cancel">${cancelLabel}</button>
-        <button type="button" class="btn ${danger ? "btn-danger" : "btn-primary"} btn-block" id="confirm-ok">${confirmLabel}</button>
+        <button type="button" class="btn btn-block" id="confirm-cancel"></button>
+        <button type="button" class="btn ${danger ? "btn-danger" : "btn-primary"} btn-block" id="confirm-ok"></button>
       </div>
     `,
     onMount: (sheet, close) => {
+      sheet.querySelector(".modal-message").textContent = message;
+      sheet.querySelector("#confirm-cancel").textContent = cancelLabel;
+      sheet.querySelector("#confirm-ok").textContent = confirmLabel;
       sheet.querySelector("#confirm-cancel").addEventListener("click", close);
       sheet.querySelector("#confirm-ok").addEventListener("click", () => {
         close();

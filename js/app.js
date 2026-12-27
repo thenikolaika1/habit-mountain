@@ -1,4 +1,4 @@
-import { subscribe, loadState } from "./state/storage.js";
+import { subscribe, loadState, subscribeStorageErrors, getStorageStatus } from "./state/storage.js";
 import { renderTabBar } from "./components/tabBar.js";
 import { renderMountainView } from "./views/mountainView.js";
 import { renderHabitsView } from "./views/habitsView.js";
@@ -9,6 +9,7 @@ import { renderSettingsView } from "./views/settingsView.js";
 import { maybeShowMonthRecap } from "./components/monthRecap.js";
 import { startOnboarding, onOnboardingTick } from "./components/onboarding.js";
 import { checkSummitCelebration } from "./components/summitCelebration.js";
+import { showToast } from "./components/toast.js";
 import { applyTheme } from "./logic/theme.js";
 
 const viewContainer = document.getElementById("view-container");
@@ -106,6 +107,7 @@ function render() {
 
 window.addEventListener("hashchange", render);
 subscribe(render);
+subscribeStorageErrors(message => showToast(message, { error: true }));
 
 if (!location.hash) location.hash = "#/progress";
 render();
@@ -113,13 +115,13 @@ render();
 // Runs once per app boot (not on every re-render) — shows a one-time recap
 // of last month's mountain the first time the app is opened in a new
 // calendar month, then marks that month as seen so it won't show again.
-maybeShowMonthRecap();
+if (!getStorageStatus().blocked) maybeShowMonthRecap();
 
 // Same "once per boot, after the first render()" slot as the recap above —
 // no-ops immediately if the tour was already completed (js/state/
 // storage.js's meta.onboardingCompleted). Placed after the initial
 // render() call so the tab bar (step 1's target) already exists in the DOM.
-startOnboarding();
+if (!getStorageStatus().blocked) startOnboarding();
 
 // Registered right away rather than gated on window.load: `register()` is
 // async and doesn't compete with rendering, and waiting for `load` ties SW

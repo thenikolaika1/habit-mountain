@@ -1,4 +1,6 @@
-import { setEntry } from "../state/entries.js";
+import { escapeHtml } from "../logic/text.js";
+import { setEntry, getEntry } from "../state/entries.js";
+import { showToast } from "../components/toast.js";
 import { openModal } from "../components/modal.js";
 import { getNumericTotal } from "../logic/completion.js";
 
@@ -51,6 +53,12 @@ function booleanBodyHtml(currentValue) {
     </button>`;
 }
 
+function sameDayDraft(habit, dateKey, original) {
+  if (JSON.stringify(getEntry(habit.id, dateKey)) === JSON.stringify(original)) return true;
+  showToast("Отметка изменена в другой вкладке. Закройте окно и откройте его снова.", { error: true });
+  return false;
+}
+
 function wireBooleanDayDetail(sheet, close, habit, dateKey, currentValue) {
   let done = currentValue === true;
   const toggle = sheet.querySelector("#day-toggle");
@@ -61,8 +69,7 @@ function wireBooleanDayDetail(sheet, close, habit, dateKey, currentValue) {
     toggle.querySelector("span:last-child").textContent = done ? "Выполнено" : "Отметить выполненным";
   });
   sheet.querySelector("#day-detail-save").addEventListener("click", () => {
-    setEntry(habit.id, dateKey, done);
-    close();
+    if (sameDayDraft(habit, dateKey, currentValue) && setEntry(habit.id, dateKey, done)) close();
   });
 }
 
@@ -185,19 +192,14 @@ function wireNumericDayDetail(sheet, close, habit, dateKey, currentValue) {
   renderSets();
 
   sheet.querySelector("#day-detail-save").addEventListener("click", () => {
+    if (!sameDayDraft(habit, dateKey, currentValue)) return;
     if (mode === "single") {
       const num = Number(input.value);
-      setEntry(habit.id, dateKey, Number.isNaN(num) || num < 0 ? null : num);
+      if (!setEntry(habit.id, dateKey, !Number.isFinite(num) || num < 0 ? null : num)) return;
     } else {
-      const cleaned = sets.filter((n) => typeof n === "number" && !Number.isNaN(n) && n >= 0);
-      setEntry(habit.id, dateKey, cleaned);
+      const cleaned = sets.filter((n) => typeof n === "number" && Number.isFinite(n) && n >= 0);
+      if (!setEntry(habit.id, dateKey, cleaned)) return;
     }
     close();
   });
-}
-
-function escapeHtml(str) {
-  const div = document.createElement("div");
-  div.textContent = str;
-  return div.innerHTML;
 }

@@ -1,6 +1,14 @@
 let hideTimer = null;
+export function dismissToast() {
+  clearTimeout(hideTimer);
+  const toast = document.getElementById("app-toast");
+  if (toast) {
+    toast.classList.remove("is-visible");
+    toast.textContent = "";
+  }
+}
 
-export function showToast(message) {
+export function showToast(message, { error = false } = {}) {
   let toast = document.getElementById("app-toast");
   if (!toast) {
     toast = document.createElement("div");
@@ -9,6 +17,7 @@ export function showToast(message) {
     document.body.appendChild(toast);
   }
 
+  toast.setAttribute("role", error ? "alert" : "status");
   toast.textContent = message;
 
   // Remove -> reflow -> re-add so back-to-back toasts (e.g. two achievements
@@ -23,5 +32,5 @@ export function showToast(message) {
   clearTimeout(hideTimer);
   hideTimer = setTimeout(() => {
     toast.classList.remove("is-visible");
-  }, 2600);
+  }, error ? 5500 : 2600);
 }

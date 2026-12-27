@@ -1,3 +1,4 @@
+import { escapeHtml } from "../logic/text.js";
 import { getHabit } from "../state/habits.js";
 import { getEntriesForHabit } from "../state/entries.js";
 import { computeCurrentStreak } from "../logic/streaks.js";
@@ -77,7 +78,7 @@ export function renderCalendarView(container, { habitId }) {
         <button type="button" class="calendar-nav-btn" id="cal-next" aria-label="Следующий месяц">›</button>
       </div>
 
-      <div class="day-pill-list" id="day-pill-list" data-habit-id="${habitId}">
+      <div class="day-pill-list" id="day-pill-list" data-habit-id="${escapeHtml(habitId)}">
         ${days.map((cell) => {
           const locked = cell.isFuture || cell.isTooOld || cell.dateKey < firstDate ||
             habit.deletedAt || completed || isOnBreak(cell.dateKey);
@@ -200,10 +201,4 @@ function wireSwipe(el, { onSwipeLeft, onSwipeRight }) {
     },
     { passive: true }
   );
-}
-
-function escapeHtml(str) {
-  const div = document.createElement("div");
-  div.textContent = str;
-  return div.innerHTML;
 }

@@ -95,7 +95,7 @@ export function evaluateAndUnlock(stats) {
   }
 
   if (newlyUnlocked.length > 0) {
-    saveState(state);
+    if (!saveState(state)) return [];
   }
   return newlyUnlocked;
 }

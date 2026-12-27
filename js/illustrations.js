@@ -1,3 +1,4 @@
+import { escapeHtml } from "./logic/text.js";
 // Hand-authored inline SVG illustrations, in the same spirit as
 // js/mountainSvg.js — no external image files or icon libraries, so the
 // app stays fully self-contained and offline-installable. Colors are set
@@ -529,12 +530,12 @@ function heroPhotoFrame(filename, alt, icon) {
   // project) the Artifact-preview bundler inlining every photo as a
   // `data:` URI would each silently break a `[src$="filename.png"]`
   // selector without any error, and did exactly that here once already.
-  return `<img class="habit-hero-photo" src="./assets/habits/${filename}" data-photo="${filename}" alt="${alt}" loading="lazy" data-fallback-icon="${icon}" />`;
+  return `<img class="habit-hero-photo" src="./assets/habits/${filename}" data-photo="${filename}" alt="${escapeHtml(alt)}" loading="lazy" data-fallback-icon="${escapeHtml(icon)}" />`;
 }
 
 /** Same full-bleed treatment as heroPhotoFrame(), for a category-matched photo (logic/categories.js) instead of an emoji-matched one — data-fallback-category lets wirePhotoFallback() below pick the right themed SVG scene (or the generic default) if the file 404s. */
 function categoryPhotoFrame(categoryId, filename, alt) {
-  return `<img class="habit-hero-photo" src="./assets/habits/${filename}" data-photo="${filename}" alt="${alt}" loading="lazy" data-fallback-category="${categoryId}" />`;
+  return `<img class="habit-hero-photo" src="./assets/habits/${filename}" data-photo="${filename}" alt="${escapeHtml(alt)}" loading="lazy" data-fallback-category="${categoryId}" />`;
 }
 
 // SVG-scene fallback for a category photo that fails to load — only
@@ -563,7 +564,7 @@ const CATEGORY_FALLBACK_BUILD = {
  * broken-photo-file fallback below.)
  */
 export function heroIllustrationForHabit(habit) {
-  const photo = PHOTO_BY_EMOJI[habit?.icon];
+  const photo = Object.hasOwn(PHOTO_BY_EMOJI, habit?.icon) ? PHOTO_BY_EMOJI[habit.icon] : null;
   if (photo) return heroPhotoFrame(photo, habit?.name || "", habit?.icon || "");
   const categoryId = detectCategory(habit?.name) || NEUTRAL_CATEGORY_ID;
   const category = getCategoryById(categoryId);
@@ -660,7 +661,7 @@ export function wirePhotoFallback(container) {
           } else if (img.dataset.fallbackAchievements !== undefined) {
             img.outerHTML = trophyIllustration();
           } else {
-            const build = HERO_BY_EMOJI[img.dataset.fallbackIcon] || heroDefault;
+            const build = Object.hasOwn(HERO_BY_EMOJI, img.dataset.fallbackIcon) ? HERO_BY_EMOJI[img.dataset.fallbackIcon] : heroDefault;
             img.outerHTML = build();
           }
         },
@@ -824,7 +825,7 @@ const CHALLENGE_HERO_BY_ID = {
 
 /** Wraps a real medal photo in the same full-bleed absolute-fill treatment as heroPhotoFrame(), sized/cropped for the wide challenge/achievement card instead of the habit hero's taller box (see .challenge-hero-photo). */
 function medalHeroFrame(filename, alt, id) {
-  return `<img class="challenge-hero-photo" src="./assets/habits/${filename}" alt="${alt}" loading="lazy" data-fallback-challenge-id="${id}" />`;
+  return `<img class="challenge-hero-photo" src="./assets/habits/${filename}" alt="${escapeHtml(alt)}" loading="lazy" data-fallback-challenge-id="${id}" />`;
 }
 
 /** Picks a themed hero illustration for a challenge (Испытания/Достижения cards) by its CHALLENGE_POOL id — the real medal photo `medalFilename` (resolved by the caller via getMedalForChallenge()) when given one, otherwise the drawn climber scene, falling back to the climb-a-third scene for any future/unmapped id. */

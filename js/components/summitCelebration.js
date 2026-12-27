@@ -54,9 +54,7 @@ export function checkSummitCelebration() {
   // call's own currentKey check above short-circuits instead of opening
   // a second overlay.
   state.meta.summitCelebrationShownMonth = currentKey;
-  saveState(state);
-
-  showCelebration();
+  if (saveState(state)) showCelebration();
 }
 
 function showCelebration() {

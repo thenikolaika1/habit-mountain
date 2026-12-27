@@ -884,6 +884,16 @@
   transition: opacity 260ms ease, transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
+/* Storage errors are exceptional, not celebratory success toasts. */
+.app-toast[role="alert"] {
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  border: 1px solid var(--color-danger);
+}
+
 .app-toast.is-visible {
   opacity: 1;
   transform: translateX(-50%) translateY(0) scale(1);

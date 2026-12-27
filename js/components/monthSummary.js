@@ -1,3 +1,4 @@
+import { escapeHtml } from "../logic/text.js";
 import { allKeysInMonth, completedOn, habitDayFilter } from "../logic/dateUtils.js";
 import { isDayComplete, getNumericTotal } from "../logic/completion.js";
 import { todayAvatarIcon } from "../illustrations.js";
@@ -79,10 +80,4 @@ export function renderAllHabitsMonthSummary(perHabit, year, month) {
     <div class="card month-habits-summary">
       <ul class="month-habits-summary-list">${rows}</ul>
     </div>`;
-}
-
-function escapeHtml(str) {
-  const div = document.createElement("div");
-  div.textContent = str;
-  return div.innerHTML;
 }

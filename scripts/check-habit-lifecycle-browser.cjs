@@ -1,7 +1,7 @@
 /*
  * Requires Playwright (npm install --no-save playwright; npx playwright install chromium).
  * Run with node scripts/check-habit-lifecycle-browser.cjs.
- * LEGACY_ROOT points to an unpacked v51 checkout to also test the PWA update.
+ * LEGACY_ROOT points to an unpacked v52 checkout to also test the PWA update.
  * CHROMIUM_PATH selects a system Chromium and SCREENSHOT_DIR enables captures.
  * BROWSER=webkit uses Playwright WebKit instead of Chromium.
  */
@@ -202,24 +202,26 @@ async function checkUpgrade(browser, base, useRoot, legacyRoot) {
     useRoot(legacyRoot);
     const { page, errors } = await startPage(context, base);
     await page.reload(); // A returning visit is controlled from its first script.
-    assert.deepEqual(await page.evaluate(() => caches.keys()), ["habit-mountain-v51"]);
+    assert.deepEqual(await page.evaluate(() => caches.keys()), ["habit-mountain-v52"]);
     const settings = "#/settings";
     await page.goto(base + settings);
-    await page.getByText(/Habit Mountain 2\.0 —/).waitFor();
+    await page.getByText(/Habit Mountain 2\.1 —/).waitFor();
+    const beforeUpgrade = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), storageKey);
     useRoot(root);
     const reloaded = page.waitForEvent("load");
     await page.evaluate(async () => { await (await navigator.serviceWorker.ready).update(); });
     await reloaded;
-    await page.getByText(/Habit Mountain 2\.1 —/).waitFor();
+    await page.getByText(/Habit Mountain 2\.1\.1 —/).waitFor();
     await tab(page, "habits");
-    assert.deepEqual(await page.evaluate(() => caches.keys()), ["habit-mountain-v52"]);
-    const storedEntries = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).entries, storageKey);
-    assert.deepEqual(storedEntries, legacySave.entries);
+    assert.deepEqual(await page.evaluate(() => caches.keys()), ["habit-mountain-v53"]);
+    const afterUpgrade = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), storageKey);
+    assert.deepEqual(afterUpgrade, beforeUpgrade);
+    assert.deepEqual(afterUpgrade.entries, legacySave.entries);
     await context.setOffline(true);
     await page.reload();
     await complete(page, "vitamin");
     assert.deepEqual(errors, []);
-    console.log("PASS installed v51 upgraded in place to v52, preserved data and worked offline");
+    console.log("PASS installed v52 upgraded in place to v53, preserved data and worked offline");
   } finally {
     useRoot(root);
     await context.close();

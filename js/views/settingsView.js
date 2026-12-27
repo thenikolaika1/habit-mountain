@@ -1,21 +1,25 @@
-import { loadState, saveState, migrate } from "../state/storage.js";
+import { escapeHtml } from "../logic/text.js";
+import { loadState, saveState, validateBackup, importState, restoreBackup, resetState, getBackupInfo, getRecoveryRaw, getStorageStatus } from "../state/storage.js";
 import { getHabits, restoreHabit, deleteHabitPermanently } from "../state/habits.js";
 import { openConfirm } from "../components/modal.js";
-import { showToast } from "../components/toast.js";
+import { showToast, dismissToast } from "../components/toast.js";
 import { startOnboarding } from "../components/onboarding.js";
 import { UNITS, UNIT_ICONS } from "../logic/units.js";
 import { gearIllustration, iconTheme, iconUnit, iconBell, iconDownload, iconUpload, iconTrash, iconInfo, iconChevronDown, iconHelp, todayAvatarIcon } from "../illustrations.js";
 
-const APP_VERSION = "2.1";
+const APP_VERSION = "2.1.1";
 
 function updateSettings(patch) {
   const state = loadState();
   Object.assign(state.meta.settings, patch);
-  saveState(state);
+  return saveState(state);
 }
 
 export function renderSettingsView(container) {
   const { settings } = loadState().meta;
+  const storageStatus = getStorageStatus();
+  const backup = getBackupInfo();
+  const recoveryRaw = getRecoveryRaw();
   // Most recently deleted first — deleteHabit() (state/habits.js) only
   // sets deletedAt, the entries/habit object itself are untouched, so
   // there's always a real record to show here for as long as the habit
@@ -55,8 +59,8 @@ export function renderSettingsView(container) {
         </div>
         <div class="settings-dropdown" id="default-unit-dropdown">
           <button type="button" class="settings-dropdown-trigger" id="default-unit-trigger" aria-haspopup="listbox" aria-expanded="false">
-            <span class="settings-dropdown-trigger-icon">${UNIT_ICONS[settings.defaultUnit] || ""}</span>
-            <span class="settings-dropdown-trigger-label">${settings.defaultUnit}</span>
+            <span class="settings-dropdown-trigger-icon">${Object.hasOwn(UNIT_ICONS, settings.defaultUnit) ? UNIT_ICONS[settings.defaultUnit] : ""}</span>
+            <span class="settings-dropdown-trigger-label">${escapeHtml(settings.defaultUnit)}</span>
             <span class="settings-dropdown-chevron">${iconChevronDown()}</span>
           </button>
           <div class="settings-dropdown-menu" id="default-unit-menu" role="listbox" hidden>
@@ -86,6 +90,7 @@ export function renderSettingsView(container) {
       </div>
 
       <h3 class="section-heading">Данные</h3>
+      ${storageStatus.blocked ? `<div class="card settings-row"><p class="modal-message" role="alert">${escapeHtml(storageStatus.message)}</p></div>` : ""}
       <div class="card settings-row">
         <span class="settings-row-icon">${iconDownload()}</span>
         <div class="settings-row-label">
@@ -105,6 +110,22 @@ export function renderSettingsView(container) {
         <input type="file" id="import-file-input" accept="application/json,.json" hidden />
       </div>
 
+      ${backup ? `<div class="card settings-row">
+        <span class="settings-row-icon">${iconUpload()}</span>
+        <div class="settings-row-label">
+          <div class="settings-row-title">Резервная копия перед импортом</div>
+          <div class="settings-row-desc">Привычек: ${backup.habitsCount}. Восстановление заменит текущие данные.</div>
+        </div>
+        <button type="button" class="btn" id="restore-backup-btn">Вернуть</button>
+      </div>` : ""}
+      ${recoveryRaw !== null ? `<div class="card settings-row">
+        <span class="settings-row-icon">${iconDownload()}</span>
+        <div class="settings-row-label">
+          <div class="settings-row-title">Сохранённые исходные данные</div>
+          <div class="settings-row-desc">Скачайте исходный файл перед восстановлением.</div>
+        </div>
+        <button type="button" class="btn" id="export-recovery-btn">Скачать</button>
+      </div>` : ""}
       <div class="card settings-row settings-row-danger">
         <span class="settings-row-icon settings-row-icon--danger">${iconTrash()}</span>
         <div class="settings-row-label">
@@ -150,7 +171,7 @@ function deletedHabitsSectionHtml(deletedHabits) {
   const rows = deletedHabits
     .map(
       (habit) => `
-      <div class="card settings-deleted-habit-row" data-habit-id="${habit.id}">
+      <div class="card settings-deleted-habit-row" data-habit-id="${escapeHtml(habit.id)}">
         <div class="settings-row" style="margin-bottom: var(--space-3)">
           ${todayAvatarIcon(habit)}
           <div class="settings-row-label">
@@ -183,7 +204,10 @@ function wireSettings(container) {
     if (turningOn && "Notification" in window) {
       const permission = await Notification.requestPermission().catch(() => "denied");
       if (permission === "granted") {
-        new Notification("Habit Mountain", { body: "Напоминания включены — так будет выглядеть уведомление." });
+        if (updateSettings({ notificationsEnabled: true })) {
+          new Notification("Habit Mountain", { body: "Напоминания включены — так будет выглядеть уведомление." });
+        }
+        return;
       } else {
         showToast("Уведомления заблокированы в браузере");
         return;
@@ -192,19 +216,38 @@ function wireSettings(container) {
     updateSettings({ notificationsEnabled: turningOn });
   });
 
-  container.querySelector("#export-data-btn").addEventListener("click", () => {
-    const state = loadState();
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const download = (raw, tag) => {
+    const blob = new Blob([raw], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
-    const stamp = new Date().toISOString().slice(0, 10);
     a.href = url;
-    a.download = `habit-mountain-export-${stamp}.json`;
+    a.download = `habit-mountain-${tag}-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(a);
     a.click();
     a.remove();
-    URL.revokeObjectURL(url);
-    showToast("Данные экспортированы");
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast("Файл подготовлен к скачиванию");
+  };
+  container.querySelector("#export-data-btn").addEventListener("click", () => {
+    if (getStorageStatus().blocked) {
+      const raw = getRecoveryRaw();
+      if (raw !== null) download(raw, "recovery");
+      else showToast("Хранилище недоступно. Экспорт отменён.", { error: true });
+      return;
+    }
+    download(JSON.stringify(loadState(), null, 2), "export");
+  });
+  container.querySelector("#export-recovery-btn")?.addEventListener("click", () => {
+    const raw = getRecoveryRaw();
+    if (raw !== null) download(raw, "recovery");
+  });
+  container.querySelector("#restore-backup-btn")?.addEventListener("click", () => {
+    openConfirm({
+      title: "Восстановить резервную копию?",
+      message: "Текущие данные будут заменены резервной копией. Исходное состояние будет сохранено отдельно для скачивания.",
+      confirmLabel: "Восстановить",
+      onConfirm: () => { if (restoreBackup()) showToast("Резервная копия восстановлена"); },
+    });
   });
 
   container.querySelector("#import-data-btn").addEventListener("click", () => {
@@ -220,29 +263,30 @@ function wireSettings(container) {
     try {
       parsed = JSON.parse(await file.text());
     } catch (err) {
-      showToast("Не удалось прочитать файл — это не похоже на экспорт Habit Mountain");
+      showToast("Не удалось прочитать файл — импорт отменён. Данные не изменены.", { error: true });
       return;
     }
-    // Run the untrusted file through the SAME defensive shape-check
-    // loadState() applies to raw localStorage content (missing/malformed
-    // fields fall back to safe defaults instead of crashing or silently
-    // wiping something) — an uploaded file is no more trustworthy than
-    // whatever was already on disk.
-    const imported = migrate(parsed);
-    if (imported.habits.length === 0 && Object.keys(imported.entries).length === 0) {
-      showToast("В файле не нашлось ни одной привычки — импорт отменён");
+    let imported;
+    try {
+      imported = validateBackup(parsed);
+    } catch (err) {
+      showToast(err.message + " Импорт отменён.", { error: true });
       return;
     }
 
+    dismissToast();
     openConfirm({
       title: "Заменить текущие данные?",
-      message: `Импорт заменит ВСЁ, что сейчас есть в приложении на этом устройстве (привычек в файле: ${imported.habits.length}), содержимым выбранного файла. Текущие данные будут потеряны, если вы не экспортировали их отдельно. Это нельзя отменить.`,
+      message: `Импорт заменит ВСЁ, что сейчас есть в приложении на этом устройстве (привычек в файле: ${imported.habits.length}). Перед заменой будет создана и проверена резервная копия. Если место закончилось, импорт будет отменён.`,
       confirmLabel: "Заменить",
       danger: true,
       onConfirm: () => {
-        saveState(imported);
-        showToast("Данные импортированы");
-        location.reload();
+        if (importState(parsed)) {
+          showToast("Данные импортированы. Резервная копия сохранена.");
+          // Reload only after the durable commit. Existing lifecycle uses
+          // fresh module state after import (month/onboarding flags).
+          location.reload();
+        }
       },
     });
   });
@@ -252,8 +296,7 @@ function wireSettings(container) {
     const name = row.querySelector(".settings-row-title").textContent;
 
     row.querySelector('[data-action="restore"]').addEventListener("click", () => {
-      restoreHabit(habitId);
-      showToast(`«${name}» восстановлена`);
+      if (restoreHabit(habitId)) showToast(`«${name}» восстановлена`);
     });
 
     row.querySelector('[data-action="delete-forever"]').addEventListener("click", () => {
@@ -276,8 +319,7 @@ function wireSettings(container) {
       confirmLabel: "Сбросить",
       danger: true,
       onConfirm: () => {
-        localStorage.clear();
-        location.reload();
+        if (resetState()) location.reload();
       },
     });
   });
@@ -345,10 +387,4 @@ function wireUnitDropdown(container) {
       close();
     });
   });
-}
-
-function escapeHtml(str) {
-  const div = document.createElement("div");
-  div.textContent = str;
-  return div.innerHTML;
 }

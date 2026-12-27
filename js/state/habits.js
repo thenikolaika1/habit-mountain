@@ -52,8 +52,7 @@ export function addHabit({ name, type, unit = "", target = null, color = null, i
     state.meta.firstAscentStart = dateKeyFromDate(new Date(habit.createdAt));
   }
   state.habits.push(habit);
-  saveState(state);
-  return habit;
+  return saveState(state) ? habit : null;
 }
 
 export function updateHabit(id, patch) {
@@ -61,8 +60,7 @@ export function updateHabit(id, patch) {
   const habit = state.habits.find((h) => h.id === id);
   if (!habit) return null;
   Object.assign(habit, patch);
-  saveState(state);
-  return habit;
+  return saveState(state) ? habit : null;
 }
 
 export function completeHabit(id) {
@@ -91,7 +89,8 @@ function changeCompletion(id, resume) {
   }
   const habits = state.habits.slice();
   habits[index] = { ...habit, completionBreaks: breaks };
-  return saveState({ ...state, habits }, { requirePersistence: true });
+  state.habits = habits;
+  return saveState(state);
 }
 
 export function archiveHabit(id) {
@@ -133,7 +132,7 @@ export function deleteHabitPermanently(id) {
   const state = loadState();
   state.habits = state.habits.filter((h) => h.id !== id);
   delete state.entries[id];
-  saveState(state);
+  return saveState(state);
 }
 
 export const PALETTE = ["#2f9e6e", "#3a7bd5", "#d9822b", "#c1447e", "#7a5cd6", "#2aa7a0", "#c94f4f"];

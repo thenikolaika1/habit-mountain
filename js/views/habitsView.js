@@ -1,4 +1,5 @@
-import { getHabits, addHabit, updateHabit, archiveHabit, completeHabit, deleteHabit, resumeHabit } from "../state/habits.js";
+import { escapeHtml } from "../logic/text.js";
+import { getHabits, getHabit, addHabit, updateHabit, archiveHabit, completeHabit, deleteHabit, resumeHabit } from "../state/habits.js";
 import { getEntriesForHabit } from "../state/entries.js";
 import { computeCurrentStreak } from "../logic/streaks.js";
 import { openModal, openConfirm } from "../components/modal.js";
@@ -161,7 +162,7 @@ function habitsListHtml(habits) {
       const doneToday = isDayComplete(habit, entries[tKey]);
       return `
         <li>
-          <div class="habit-card media-card" role="button" tabindex="0" data-habit-id="${habit.id}">
+          <div class="habit-card media-card" role="button" tabindex="0" data-habit-id="${escapeHtml(habit.id)}">
             ${heroIllustrationForHabit(habit)}
             <button type="button" class="media-card-icon-btn" data-action="edit" aria-label="Изменить привычку">✏️</button>
             <span class="media-card-badge">${statusRing({ state: doneToday ? "done" : "empty", size: 34 })}</span>
@@ -252,14 +253,19 @@ function wireHabitForm(sheet, close, { habit } = {}) {
     const description = sheet.querySelector("#habit-description").value.trim();
 
     if (habit) {
-      updateHabit(habit.id, {
+      const latest = getHabit(habit.id);
+      if (!latest || JSON.stringify(latest) !== JSON.stringify(habit)) {
+        showToast("Привычка изменена в другой вкладке. Закройте окно и откройте его снова.", { error: true });
+        return;
+      }
+      if (!updateHabit(habit.id, {
         name,
         type: currentType,
         unit: currentType === "numeric" ? currentUnit : "",
         description,
-      });
+      })) return;
     } else {
-      addHabit({ name, type: currentType, unit: currentUnit, description });
+      if (!addHabit({ name, type: currentType, unit: currentUnit, description })) return;
     }
     close();
   });
@@ -268,7 +274,7 @@ function wireHabitForm(sheet, close, { habit } = {}) {
     sheet.querySelector("#habit-complete").addEventListener("click", () => {
       openConfirm({
         title: "Завершить привычку?",
-        message: `История «${escapeHtml(habit.name)}» сохранится. Со следующего дня отмечать привычку больше не нужно. Её можно продолжить в разделе «Завершённые привычки».`,
+        message: `История «${habit.name}» сохранится. Со следующего дня отмечать привычку больше не нужно. Её можно продолжить в разделе «Завершённые привычки».`,
         confirmLabel: "Завершить привычку",
         onConfirm: () => {
           if (!completeHabit(habit.id)) showToast("Не удалось завершить привычку");
@@ -276,13 +282,12 @@ function wireHabitForm(sheet, close, { habit } = {}) {
       });
     });
     sheet.querySelector("#habit-archive").addEventListener("click", () => {
-      archiveHabit(habit.id);
-      close();
+      if (archiveHabit(habit.id)) close();
     });
     sheet.querySelector("#habit-delete").addEventListener("click", () => {
       openConfirm({
         title: "Удалить привычку?",
-        message: `Привычка «${escapeHtml(habit.name)}» пропадёт из активных списков, но её история за прошлые дни сохранится — её можно будет найти в Настройках → «Удалённые привычки» и восстановить оттуда в любой момент.`,
+        message: `Привычка «${habit.name}» пропадёт из активных списков, но её история за прошлые дни сохранится — её можно будет найти в Настройках → «Удалённые привычки» и восстановить оттуда в любой момент.`,
         confirmLabel: "Удалить",
         danger: true,
         onConfirm: () => {
@@ -310,10 +315,4 @@ function openEditHabitModal(habitId) {
     bodyHtml: habitFormHtml(habit),
     onMount: (sheet, close) => wireHabitForm(sheet, close, { habit }),
   });
-}
-
-function escapeHtml(str) {
-  const div = document.createElement("div");
-  div.textContent = str;
-  return div.innerHTML;
 }

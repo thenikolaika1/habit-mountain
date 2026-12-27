@@ -27,8 +27,8 @@ test("the first ascent counts only days from creation through month end", () => 
 test("legacy saves recover the first climb after its month has ended", (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: new Date(2026, 11, 1, 12) });
   const habits = [
-    { id: "read", createdAt: "2026-11-18T12:00:00", type: "boolean" },
-    { id: "sport", createdAt: "2026-11-09T12:00:00", type: "boolean" },
+    { id: "read", name: "Чтение", createdAt: "2026-11-18T12:00:00", type: "boolean" },
+    { id: "sport", name: "Спорт", createdAt: "2026-11-09T12:00:00", type: "boolean" },
   ];
   const entries = { read: {}, sport: {} };
   for (let day = 9; day <= 22; day++) {
@@ -89,9 +89,10 @@ test("stable start uses the first three available ascent days", () => {
 });
 
 test("old saves retain their scale and new starts survive deletion and reload", () => {
-  globalThis.localStorage = { setItem() {} };
+  let saved = null;
+  globalThis.localStorage = { getItem: () => saved, setItem: (_key, value) => { saved = value; } };
   const entries = { old: { "2026-11-18": true } };
-  const legacy = migrate({ habits: [{ id: "old", archived: true }], entries });
+  const legacy = migrate({ habits: [{ id: "old", name: "Старая привычка", type: "boolean", createdAt: "2026-12-01T12:00:00Z", archived: true }], entries });
   assert.equal(legacy.meta.firstAscentStart, false);
   assert.deepEqual(legacy.entries, entries);
   saveState(legacy);
