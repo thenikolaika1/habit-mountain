@@ -122,10 +122,10 @@ function dayPillHtml(habit, entries, cell, locked) {
   const numericTotal = habit.type === "numeric" ? getNumericTotal(value) : 0;
   const valueLabel = numericTotal > 0 ? `${numericTotal}${habit.unit ? ` ${escapeHtml(habit.unit)}` : ""}` : "";
 
-  // `locked` only means "not editable right now" (outside the current
+  // `locked` only means "not editable right now" (outside the current or previous
   // month, in the future, or before the habit existed) — it must not hide
   // whether the day was actually completed. Checking `done` first keeps
-  // older completed history visible even though previous months are read-only.
+  // older completed history visible even though older months are read-only.
   const ringState = done ? "done" : locked ? "locked" : "empty";
   // A completed day that isn't "today" gets the paler/muted checkmark —
   // visually distinct from today's vivid green, whether or not it's still

@@ -59,11 +59,12 @@ export function addDaysToKey(dateKey, delta) {
 // It no longer controls which dates can be edited in the current UI.
 export const EDITABLE_WINDOW_DAYS = 3;
 
-/** {minKey, maxKey} inclusive bounds: the whole current month through today. */
+/** {minKey, maxKey} inclusive bounds: the previous month and current month through today. */
 export function editableDateRange() {
   const today = todayParts();
+  const previous = prevMonth(today);
   return {
-    minKey: formatDateKey(today.year, today.month, 1),
+    minKey: formatDateKey(previous.year, previous.month, 1),
     maxKey: formatDateKey(today.year, today.month, today.day),
   };
 }

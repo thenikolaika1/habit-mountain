@@ -39,8 +39,10 @@ test("lifecycle preserves entries, supports repeated courses and locks gaps and 
   assert.equal(resumeHabit(vitamin.id), true);
   assert.equal(resumeHabit(vitamin.id), false);
   assert.equal(computeCurrentStreak(getHabits()[0], loadState().entries.vitamin), 0);
-  setEntry(vitamin.id, "2026-12-03", true);
-  setEntry(vitamin.id, "2026-11-30", false);
+  assert.equal(setEntry(vitamin.id, "2026-12-03", true), false);
+  assert.equal(setEntry(vitamin.id, "2026-10-31", true), false);
+  assert.equal(setEntry(vitamin.id, "2026-11-30", false), true);
+  assert.equal(setEntry(vitamin.id, "2026-11-30", true), true);
   setEntry(vitamin.id, "2026-12-04", true);
   setEntry(reading.id, "2026-12-03", [4, 6]);
   assert.equal(computeCurrentStreak(getHabits()[0], loadState().entries.vitamin), 1);
